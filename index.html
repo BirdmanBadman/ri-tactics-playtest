@@ -24,7 +24,7 @@ async function boot(){
  const {doc,updated}=restore(base,patch)
  document.open()
  window.battles35=updated
- document.write(doc)
+ document.write(doc.replaceAll('V32 battles','V35 battles'))
  document.close()
 }
 boot().catch(()=>{document.querySelector('#progress').innerHTML='V35 could not load. <a style="color:inherit" href="hub-v32.html">Open the previous build</a>'})
