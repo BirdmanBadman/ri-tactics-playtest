@@ -699,7 +699,7 @@ function clashStep(b){
 // Peregrine is slot 2, Swan slot 3 (with the guard), Puffin slot 4 (Hook), John a foe in the pikeman's place.
 function initial(court=false){
  let s={posts:{},stones:[],wet:[],fire:[],brazier:null,trough:null,cart:null,u:[],round:1,wave:1,guard:[],pending:[],kills:0,flashback:true};
- for(let a of [[0,'A1'],[1,'A2',12,'A3'],[2,'C7'],[3,'E8'],[4,'B6'],[6,'F3']])spawn(s,...a);
+ for(let a of [[0,'A1'],[1,'A2',12,'A3'],[2,'B6'],[3,'E6'],[4,'B5'],[6,'E2']])spawn(s,...a);
  s.u[0].away=s.u[1].away=true;
  s.orders=[];plan(s);return s
 }
@@ -785,7 +785,12 @@ function guardLane(u,p){const d=dir(u.p,p),out=[];for(let i=1;i<=3;i++){const q=
 function diveLine(u,p){const d=dir(u.p,p),n=dist(u.p,p);if(d[0]&&d[1]||n<1||n>3)return false;for(let i=1;i<n;i++)if(walls.includes(step(u.p,d,i)))return false;return true}
 function diveLanding(s,u,p){const d=dir(u.p,p);return [step(p,d,-1),...adj(p).sort((a,b)=>dist(a,u.p)-dist(b,u.p))].find(q=>q&&free(s,q,u.id))}
 function lineCells(u,p){return [p,step(p,dir(u.p,p))].filter(a=>a&&!walls.includes(a))}
-function options(s,id,m,q){
+function options(b,id,m,q){
+ const r=options0(b,id,m,q),st=guideState(b);if(!st)return r;
+ const step=st.steps[st.i];if(!step||id!==step.id||m!==step.m)return [];
+ return step.tiles?r.filter(p=>step.tiles.includes(p)):r.filter(p=>!step.avoid.includes(p)&&dist(p,step.near)<=3)
+}
+function options0(s,id,m,q){
  let u=s.u[id];if(!u||!heroes(s).includes(u)||u.done)return [];
  let victims=foes(s).flatMap(body).filter(p=>near(u,p)===1);
  if(m==='Move')return u.moved?[]:Object.keys(routes(s,u,u.tail?4:3));
@@ -810,6 +815,7 @@ function options(s,id,m,q){
 }
 function action(s,id,m,p,q,aim='Rider'){
  if(m==='Toss'&&(!q||!options(s,id,m,q).includes(p)))return;
+ storyAdvance(s,id,m);
  let u=s.u[id],v=at(s,q||p);if(id===3||m==='Rally'&&v?.id===3)s.guard=[];
  if(m==='Move'||m==='Rally'){
  let a=m==='Move'?u:v;for(let tile of routes(s,a,4)[p]){if(!a.hp)break;enter(s,a,tile)}
@@ -968,6 +974,7 @@ function resolveOrder(s,o,trace){
   let from=a.p;shove(s,a,o.dir,2);if(trace)trace.dest=a.p===from?null:a.p;
   return from===a.p?'Blocked':unitName(a)+' → '+a.p
  }
+ if(o.kind==='Lunge')return lungeOrder(s,u,o,trace);
  if(o.kind==='Advance'){
   for(let p of o.tiles){if(!free(s,p))break;enter(s,u,p);if(!u.hp)break}
   return u.hp?'Advances':'Crosscut'
@@ -1074,8 +1081,130 @@ function flank(s,boss,major){
   dismount(s,boss,choice)
  }
 }
+
+// ---------------------------------------------------------------- Workshop flashback: Swan's telling
+// The story is three guided rounds against John on foot, narrated by Swan, then John boards the
+// machine (Phase D builds the machine). Lines default to episode/flashback_data.gd (injected by
+// build.cjs); the in-game dialogue editor's saved lines win (localStorage, mirrored by Godot).
+const FB_LINES={"flashback.intro_dark":[{"name":"Swan, telling it","text":"You asked to see it, majesty. So I will tell it as it was, and you will watch."},{"name":"Swan, telling it","text":"Three nights ago, below the castle, in this room."}],"flashback.intro":[{"name":"Swan, telling it","text":"We told him it was finished: the letters, the maps, the orders under his own seal. He said we had a drawer of paper and three birds, and that he had a machine built to stop a titan."},{"name":"Swan, telling it","text":"Puffin asked him to open the gate to you and let it end. He said you were coming to a banquet and leaving in a box, and that we had only arrived late. Peregrine told him we had arrived in time."},{"name":"Swan, telling it","text":"He said: let us see."}],"flashback.hint_lunge":[{"name":"","text":"John is a straight-line fighter. The marked lane is where he will charge. Step out of it, then punish him from the side."}],"flashback.lunge_done":[{"name":"Swan, telling it","text":"He was quick. Quicker than any of us had thought he would be."}],"flashback.beat1":[{"name":"Swan, telling it","text":"He went for Peregrine first, the smallest of us. Puffin put himself in the way and took the blow meant for her. I have never seen anyone thrown so far. He did not get up."},{"name":"Swan, telling it","text":"I told Peregrine to wake him. I would hold her side."}],"flashback.counter":[{"name":"Swan, telling it","text":"When he came for her again, I was already there. He had not expected that."}],"flashback.board":[{"name":"Swan, telling it","text":"He backed away across the floor towards the cradle, and the chains began to rattle. The frog's eyes lit green. I said he meant to wear it. He told us to come, then, little birds."}],"flashback.mech_start":[{"name":"Swan, telling it","text":"That tongue crossed half the floor. We learned quickly to keep out of its line."}],"flashback.tongue_miss":[{"name":"Swan, telling it","text":"The first time it struck the boiler instead, and the whole frame shuddered. Steam poured out of its seams."}],"flashback.vent":[{"name":"Swan, telling it","text":"Each time it spent itself it breathed out and cleared itself, unless we struck while it was open. Puffin saw that first."}],"flashback.leap_note":[{"name":"Swan, telling it","text":"Then it leapt. He shouted as it came down."}],"flashback.hint_drag":[{"name":"","text":"After the leap it is spent and open. Puffin hooks and drags it, then Peregrine dives: the third segment shuts it down."}],"flashback.shutdown":[{"name":"Swan, telling it","text":"The third blow split its back. The lamps died, the dome tore open, and John was thrown out onto the stones."}],"flashback.surround":[{"name":"Swan, telling it","text":"We stood round him. Puffin told him to put down his weapons. He said we would not dare, that he was our king. Peregrine told him it was over."}],"flashback.kill":[{"name":"Swan, telling it","text":"He did not plead. He told me you would bleed for this, and the Accord with you, and all of us."},{"name":"Swan, telling it","text":"Peregrine said my name. Puffin said no."},{"name":"Swan, telling it","text":"He was on his knees. He had no weapon. I did not wait for anyone."},{"name":"Swan, telling it","text":"I will not tell you it was a duel, majesty, and I will not tell you it was self-defence. It was neither. I killed him, in anger."}],"flashback.after":[{"name":"Swan, telling it","text":"Nobody spoke for a long time. Then the chains stopped swinging. That is all of it."}]};
+function fbLines(key){
+ try{const sets=JSON.parse(localStorage.getItem('ri.dialogue_overrides')||'null')?.sets;if(Array.isArray(sets?.[key]))return sets[key]}catch{}
+ return FB_LINES[key]||[]
+}
+const fbText=key=>fbLines(key).map(l=>String(l?.text||'')).join(' ').trim();
+const CRADLE='H2';
+function lungeOrder(s,u,o,trace){
+ const d=o.dir;let victim=null;
+ for(const p of o.tiles){
+  const a=at(s,p);if(a){victim=a;break}
+  if(!free(s,p,u.id))break;
+  enter(s,u,p);if(!u.hp)return 'Cut down'
+ }
+ if(trace)trace.end=u.p;
+ if(!victim)return u.p===o.origin?'Blocked':'Lunges to '+u.p;
+ if(victim.k>=5)return 'Stops';
+ const before=victim.hp,name=unitName(victim);
+ if(o.shield){
+  // The blow meant for Peregrine: Puffin is thrown clean over her and does not get up.
+  const land=[2,3].map(n=>step(victim.p,d,n)).find(q=>q&&free(s,q,victim.id));
+  if(land){relocate(victim,land);if(trace)trace.thrown=land}
+  hit(s,victim,victim.hp,u);
+  return name+' −'+before+' KO'+(land?' → '+land:'')
+ }
+ hit(s,victim,4,u);if(victim.hp)shove(s,victim,d);
+ return name+' −'+(before-victim.hp)+(victim.hp?'':' KO')
+}
+function lungeLane(s,u,d,n=4){const out=[];for(let i=1;i<=n;i++){const p=step(u.p,d,i);if(!p||walls.includes(p))break;out.push(p)}return out}
+// John's orders and the guided steps for each round of the story.
+function storyOrders(s){
+ const j=s.u.find(u=>u.k===6);if(!j?.hp)return;
+ const r=s.round,lunge=(d,extra={})=>({id:j.id,kind:'Lunge',dir:d,tiles:lungeLane(s,j,d),origin:j.p,...extra});
+ if(r===1){
+  const o=lunge([0,1]);s.orders=[o];
+  s.story={round:1,i:0,steps:[{id:3,m:'Move',avoid:[...o.tiles,'D6','C6','C5','B6','A6'],near:'C7',
+   title:'Step out of the lane',tip:fbText('flashback.hint_lunge')||'The marked lane is where John will charge. Step out of it.'}]}
+ }else if(r===2){
+  s.orders=[lunge([-1,0],{shield:true})];
+  s.story={round:2,i:0,steps:[{id:4,m:'Move',tiles:['C6'],title:'Put Puffin in the way',tip:'John is going for Peregrine. Move Puffin into the lane in front of her.'}]}
+ }else if(r===3){
+  s.orders=[lunge([-1,0])];
+  const swan=s.u[3],steps=[{id:2,m:'Revive',tiles:['A6'],title:'Wake Puffin',tip:'Peregrine is beside him. Revive brings him back on 3 HP.'}];
+  if(swan.p!=='C7')steps.push({id:3,m:'Move',tiles:['C7'],title:'Hold her side',tip:'John comes for Peregrine again. Move Swan beside the lane.'});
+  steps.push({id:3,m:'Guard',tiles:['C6'],title:'Guard the lane',tip:'Face the lane. Swan counters the first attack into it, before it lands.'});
+  s.story={round:3,i:0,steps}
+ }else s.story={round:r,free:true}
+}
+const guideState=b=>b?.story&&b.story.round===b.round&&!b.story.free?b.story:null;
+const guideStep=b=>guideState(b)?.steps[guideState(b).i]||null;
+function storyAdvance(b,id,m){const st=guideState(b),step=st?.steps[st.i];if(step&&step.id===id&&step.m===m)st.i++}
+function storyFocus(){const step=guideStep(s);if(step&&!busy){choose(step.id);mode=step.m;centerSelected?.()}}
+// Narration: a modal caption band, "Swan, telling it". Tap to continue; Skip ends the passage.
+let narr=null,fbEndShown=false;
+function tell(key,opts={}){
+ const lines=fbLines(key).filter(l=>String(l?.text||'').trim());
+ if(!lines.length)return Promise.resolve();
+ return new Promise(res=>{narr={key,lines,i:0,dark:!!opts.dark,start:t,res};modal='Telling';targets=[];wake(700)})
+}
+function narrNext(skip){
+ if(!narr)return;
+ if(!skip&&narr.i<narr.lines.length-1){narr.i++;narr.start=t;wake(700);return}
+ const done=narr.res;narr=null;modal='';targets=[];wake(400);done()
+}
+function wrapLines(str,width,size){
+ c.font='700 '+size+'px Arial,sans-serif';const rows=[''];
+ for(const word of str.split(' ')){const next=(rows.at(-1)+' '+word).trim();if(c.measureText(next).width>width&&rows.at(-1))rows.push(word);else rows[rows.length-1]=next}
+ return rows
+}
+function drawNarration(){
+ targets=[];const n=narr;if(!n)return;
+ const line=n.lines[n.i],k=fast?1:cl((t-n.start)/.45),speaker=String(line.name||'').trim();
+ c.save();c.fillStyle=n.dark?'#020507':'#02070acc';c.globalAlpha=n.dark?1:.62;c.fillRect(-2000,-2000,5000,6000);c.restore();
+ let size=40,rows=wrapLines(String(line.text),740,size);
+ while(rows.length>6&&size>30){size-=2;rows=wrapLines(String(line.text),740,size)}
+ const lead=size*1.32,bandH=rows.length*lead+150,top=n.dark?800-bandH/2:1120-bandH/2;
+ c.save();c.globalAlpha=k;
+ if(speaker){clayStrip(70,top-50,speaker.length*19+90,64,'#ae853e',6);tx(speaker.toUpperCase(),105,top-18,26,'#2a1a0b','Bold','left',520)}
+ clayStrip(40,top,820,bandH,'#0b323b',8);clayStrip(52,top+10,796,bandH-20,'#0e2a31',5);
+ rows.forEach((r,i)=>tx(r,90,top+66+i*lead,size,'#fff2d6','Body','left',740));
+ tx((n.i+1)+' / '+n.lines.length+'   ·   Tap to continue',90,top+bandH-40,26,'#8fd8c7','Bold','left',520);
+ c.restore();
+ button(650,top+bandH-74,180,62,'Skip','NarrSkip');
+ targets.push({x:-2000,y:-2000,w:5000,h:6000,k:'NarrNext'})
+}
+function fbEndPanel(){
+ targets=[];enamel(48,380,804,840);tx('The frog machine',450,475,48,cream,'Title');
+ wrap('John has climbed into his machine. Its fight, the second half of the flashback, comes next in the build. For now the chapter carries on from here.',600);
+ if(window.parent!==window)button(100,893,700,99,'Continue the chapter','FBContinue',null,true);
+ button(100,1010,700,99,'Replay the flashback','Restart')
+}
+async function storyStart(){
+ modal='';fbEndShown=false;s=initial(true);undo=[];choose(lead());resetCamera();
+ await tell('flashback.intro_dark',{dark:true});
+ await tell('flashback.intro');
+ storyFocus()
+}
+async function storyTurn(){
+ const r=s.round;await resolve();
+ if(outcome(s))return;
+ const j=s.u.find(u=>u.k===6);
+ if(r===1)await tell('flashback.lunge_done');
+ if(r===2)await tell('flashback.beat1');
+ if(r===3){
+  await tell('flashback.counter');
+  if(j?.hp){
+   const path=[j.p];let p=j.p;
+   while(p!==CRADLE){const [a,b]=xy(p),[x,y]=xy(CRADLE);const d=b!==y?[0,Math.sign(y-b)]:[Math.sign(x-a),0];const q=step(p,d);if(!q||!free(s,q,j.id)&&q!==CRADLE)break;p=q;path.push(p)}
+   j.p=p;s.orders=[];entrances={start:t,len:.32*path.length,paths:{[j.id]:path}};wake(400*path.length+600);
+   await wait(320*path.length+300)
+  }
+  await tell('flashback.board');
+  fbEndShown=true;modal='Flashback end';return
+ }
+ storyFocus()
+}
 function plan(s){
  s.orders=[];delete s.jump;if(lost(s)||!s.u[0].hp)return;
+ if(s.flashback){storyOrders(s);return}
  const boss=s.u[s.officer],major=boss?.hp?(challenge(s)||bossOrder(s,boss)):null;
  if(seated(s)){captain(s).p=boss.p;if(major.kind!=="Clash")flank(s,boss,major)}
  const posts=gates.filter(p=>s.posts[p]),danger=new Set(major?.tiles||[]);
@@ -1925,9 +2054,9 @@ function clip(e,after){
  if(strike)e.counter=strike.p;
  else if(e.order&&(!s.u[3].hp||!after.u[3].hp))e.counter=null;
  let n=e.route?.length||1;
- const lengths={Move:.13+.205*n,Rally:.45+.195*n,Advance:.16+.22*n,Arrow:.87,Pin:.87,Impact:.87,Dig:1.36,Mount:.93,Toss:1.18,Pounce:.92,Sweep:1.05,Charge:1.03,Pull:.91,'Curl up':.64,Stunned:.4,Rush:.83,Sling:1.13,Hook:1.25,Dive:1.02,Guard:1.14,Revive:.8,Cleave:.99,Stab:.65,Gnaw:.66,Shot:.84,Bite:.87};
+ const lengths={Move:.13+.205*n,Rally:.45+.195*n,Advance:.16+.22*n,Arrow:.87,Pin:.87,Impact:.87,Dig:1.36,Mount:.93,Toss:1.18,Pounce:.92,Sweep:1.05,Charge:1.03,Pull:.91,'Curl up':.64,Stunned:.4,Rush:.83,Sling:1.13,Hook:1.25,Lunge:.62+.17*n,Dive:1.02,Guard:1.14,Revive:.8,Cleave:.99,Stab:.65,Gnaw:.66,Shot:.84,Bite:.87};
  const death=s.u.some(a=>a.hp>0&&after.u[a.id].hp<=0);
- const hit=({Cleave:.55,Pounce:.4,Dig:.65,Toss:.69,Sweep:.43,Charge:.67,Pull:.42,Arrow:.62,Impact:.62,Pin:.62,Shot:.62,Crosscut:.49,Guard:.49,Dive:.52,Hook:.43,Rush:.59,Sling:.62,Move:.92,Advance:.88})[e.m]??.46;
+ const hit=({Cleave:.55,Pounce:.4,Dig:.65,Toss:.69,Sweep:.43,Charge:.67,Pull:.42,Arrow:.62,Impact:.62,Pin:.62,Shot:.62,Crosscut:.49,Guard:.49,Lunge:.8,Dive:.52,Hook:.43,Rush:.59,Sling:.62,Move:.92,Advance:.88})[e.m]??.46;
  let counterId=-1,interim=null;
  if(strike){counterId=strike.id;interim=strike.hp}else if(e.counter&&e.order){
   let base=clone(s);base.guard=[];resolveOrder(base,e.order);
@@ -1966,8 +2095,10 @@ function enemyAction(a,key,m,k,sign,start,dst,b,e,impact){
   a.p=mix(start,dst,(reach*f*(1-beat(k,release,.95))-back*beat(k,0,wind)*(1-f))/dist)
  };
  a.face=sign;
- if(m==='Advance'){
-  if(e.route?.length)enemyStride(a,key,[start,...e.route],beat(k,.07,.96))
+ if(m==='Advance'||m==='Lunge'&&k<.7){
+  if(e.route?.length)enemyStride(a,key,[start,...e.route],beat(k,.07,m==='Lunge'?.7:.96))
+ }else if(m==='Lunge'){
+  hold([0,0],[.7,1],[.8,2],[.93,0]);a.z=0
  }else if(m==='Pounce'){
   hold([0,0],[.18,4],[.245,1],[.51,2],[.74,5],[.86,0]);
   const bite=mix(start,dst,.81);
@@ -2088,7 +2219,7 @@ function sampleMotion(u){
    const land=locationOf(b),strike=mix(land,target,.4);
    a.p=k<impact?mix(src,strike,beat(k,.1,impact)):mix(strike,land,beat(k,impact,.9));
    a.z=90*archAt(k,.08,impact)+8*archAt(k,impact,.9);a.turn=sign*.28*archAt(k,.1,impact)
-  }else if(m==='Move'||m==='Advance'||m==='Rush'||m==='Charge'){
+  }else if(m==='Move'||m==='Advance'||m==='Lunge'||m==='Rush'||m==='Charge'){
    let route=e.route?.length?e.route:[locationOf(b)],f=beat(k,.07,m==='Rush'||m==='Charge'?.69:.96);
    a.p=follow([start,...route],f);
    let gait=f*Math.PI*Math.max(2,route.length*2);
@@ -2122,7 +2253,7 @@ function sampleMotion(u){
   a.z=48*beat(k,.055,.28)*(1-beat(k,.28,impact))+(school&&cutting?35:70)*archAt(k,.28,impact)+6*archAt(k,impact,.88);
   a.turn=sign*.53*archAt(k,.1,impact)
  }else if(moving){
-  let f=beat(k,m==='Charge'?.37:impact,.93);a.p=mix(start,locationOf(b),f);a.z=(m==='Pull'?4:14)*Math.sin(f*Math.PI)
+  let f=beat(k,m==='Charge'?.37:impact,.93);a.p=mix(start,locationOf(b),f);a.z=(m==='Pull'?4:m==='Lunge'?96:14)*Math.sin(f*Math.PI)
  }
  // Frame numbers index foot-registered poses. Travel follows the rules route.
  if(!fast&&!actor&&moving&&u.k===5&&(m==='Toss'?slick(s,u,e.to):m==='Strike'&&dist(u.p,b.p)>1)){
@@ -3625,7 +3756,7 @@ const layouts=stoneYard?[
  ['Crossfire','A Rat fires down the F lane. A second archer enters at H5. Use cover, interrupt a shot or redirect it.']
 ];
 const goals5=stoneYard?['Win within 8 rounds','Bring all five home','Force a crash or sweep recoil']:['Keep all three shields','Bring all three home','Cause friendly fire after round 1'];
-const saveKey='ri-tactics.challenges.v1.'+(stoneYard?'postern30':'tarbh');
+const saveKey='ri-tactics.challenges.v1.workshop35';
 let localScores=true,previousPanel='',lastMedals=[];
 const scores=(()=>{
  let entries=[];
@@ -3709,7 +3840,7 @@ function layer(name,paint){
  if(name==='board'){
   c.fillStyle='#091a20';c.fillRect(0,0,w,h);
   c.beginPath();c.rect(x,wide?y+236*z:y,900*z,(wide?956:1600)*z);c.clip()
- }else if(name==='panel'){
+ }else if(name==='panel'&&modal!=='Telling'){
   c.fillStyle='#061116ce';c.fillRect(0,0,w,h)
  }
  c.translate(x,y);c.scale(z,z);paint();c.restore()
@@ -3823,7 +3954,7 @@ function bootSave(seed){
  readRecord(q);if(q)restoreSaved(q);
  else if(record&&record!=='done')saveHint='Save unreadable · starting fresh'
 }
-function checkpoint(){if(school)return;
+function checkpoint(){if(school||s?.flashback)return;
  if(duel&&duel.stage!=='result'||!backend||busy||fx||phase)return;
  const pref=JSON.stringify([muted,fast,swift,comboTips]);
  const data=finished()||(!lesson&&s.round===1)?'done':JSON.stringify(snapshot());
@@ -4113,7 +4244,7 @@ async function commit(a){
  fx=clip({id,m,aim:a[4],who:v?.id,from:s.u[id].p,to:p||u.p,first:q,route},b);
  startShot(fx);voiceAction(fx);await wait(fx.len*fx.hit*1000);await wait(fx.len*(1-fx.hit)*1000);finishShot(fx);const tags=pairNames(s,b,id,m,p,q);recordAction(s,b,id,m,tags);if(!tut())learnCombo(s,tags);fx=null;s=b;busy=false;
  if(tut()){lesson++;update();return}
- choose(u.done?heroes(s).find(a=>!a.done)?.id??id:id);
+ choose(u.done?heroes(s).find(a=>!a.done)?.id??id:id);storyFocus();
  if(advice&&id===advice.id&&m===advice.step)coach();else{coaching=false;advice=null}
  return check()
 }
@@ -4129,7 +4260,7 @@ async function resolve(){
  if(!s.u[o.id].hp||msg==='Cancelled')continue;
  linger=null;phase={parts:chains[i]?.parts,chain:chains[i]?.chain,i,o,msg,before:timeline,focus};update();await wait(orderDelay(chains[i],o.kind,false));
  let u=s.u[o.id],route;
- if(o.kind==='Advance'&&u.p!==b.u[o.id].p)route=o.tiles.slice(0,o.tiles.indexOf(b.u[o.id].p)+1);
+ if((o.kind==='Advance'||o.kind==='Lunge')&&u.p!==b.u[o.id].p)route=o.tiles.slice(0,o.tiles.indexOf(b.u[o.id].p)+1);
  if(o.kind==='Charge'&&u.p!==b.u[o.id].p)route=chargePath(s,o).slice(0,chargePath(s,o).indexOf(b.u[o.id].p)+1).map((p,i)=>mix(p,i?chargePath(s,o)[i-1]:u.p,.5));
  let counter=s.guard.length&&!b.guard.length;
  fx=clip({id:u.id,m:o.kind,from:u.p,to:o.tiles[0]||u.p,route,order:o,counter:counter?(o.tiles.find(p=>s.guard.includes(p))||o.land):null},b);
@@ -4149,6 +4280,8 @@ async function resolve(){
 }
 function handle(k,v){
  if(tour32)return;
+ if(modal==='Telling'){narrNext(k==='NarrSkip');return}
+ if(k==='FBContinue'){window.parent.postMessage({route:0,prefs:[muted,fast,swift,comboTips]},'*');return}
  if(k==='Home'){checkpoint();window.parent.postMessage({school:'home'},'*');return}
  
  if(k==='Royal'&&!busy&&!modal){openClash();return}
@@ -4156,7 +4289,7 @@ function handle(k,v){
  if(k==='Pace'&&modal==='Paused'){swift=!swift;sound();return}
  if(guideInput(k,v))return;
  if(challengeInput(k,v))return;
- if(k==='Restart'){advice=null;coaching=false;modal='';clearStage();s=initial(true);lesson=guide.length;undo=[];choose(lead());resetCamera();return}
+ if(k==='Restart'){advice=null;coaching=false;modal='';clearStage();s=initial(true);lesson=guide.length;undo=[];choose(lead());resetCamera();if(s.flashback)storyStart();return}
  if(modal==='Boss guide'&&k==='Page'){bossPage=v;return}
  if(k==='Resume'){modal='';return}
  if(k==='Resolve'&&modal==='End turn?')return resolve();
@@ -4184,6 +4317,7 @@ function handle(k,v){
  if(k==='Forecast'&&target&&heldPlan){planPage=0;modal='Turn forecast';return}
  if(k==='Combo'&&comboTips){coaching=true;coach();return}
  if(advice&&(k!=='tile'&&k!=='Confirm'||k==='tile'&&v!==(first?advice.p:advice.q&&mode==='Toss'?advice.q:advice.p))){coaching=false;advice=null}
+ if(k==='End turn'&&guideState(s)){if(guideStep(s)){errorAt=t;return}return storyTurn()}
  if(k==='End turn'){modal='End turn?';return}
  if(k==='Back'){choose(sel);return}
  if(k==='Undo'&&undo.length){let [b,id,count,played=0]=undo.pop();highlights.length=played;restoreStage(count);s=b;choose(id);return}
@@ -4574,9 +4708,9 @@ function drawBoard(b,orders){
   if(!['Advance','Clash','Stunned'].includes(o.kind))warn.push([p,false])
  }
  if(o.kind==='Pull'&&o.dest){mark(o.dest,'#deb0fd',.25,2);path(o.tiles[0],o.dest,'#efbfff',0,8)}
- if(o.kind==='Charge'&&o.tiles.length)path(b.u[o.id].p,o.tiles.at(-1),gold,0,9);
+ if((o.kind==='Charge'||o.kind==='Lunge')&&o.tiles.length)path(b.u[o.id].p,o.tiles.at(-1),gold,0,9);
  if(o.land&&o.kind==='Pounce'){c.save();c.setLineDash([6,3]);mark(o.land,gold,.19,3);c.restore()}
- if(!['Sweep','Charge'].includes(o.kind)&&(active||o.kind==='Pounce')&&o.tiles.length)path(b.u[o.id].p,o.tiles[0],col,0,9)
+ if(!['Sweep','Charge','Lunge'].includes(o.kind)&&(active||o.kind==='Pounce')&&o.tiles.length)path(b.u[o.id].p,o.tiles[0],col,0,9)
  }
  if(!school||!cutting)for(let p of b.guard)if(!fx?.counter||actionTime(fx)<.74)mark(p,mint,.25,3);
  for(let p of s.entry||[])mark(p,gold,.34,3);
@@ -4827,7 +4961,7 @@ function bossPanel(){
 function hud(b,orders){
  if(tour32)return tourLabel32();grey35(top32);
  let count=orders.length;
- if(!count){box(140,137,620,74,14,ink,mint);tx(retreat?'The patrol retreats':s.entry?'Officer incoming  ·  S mount   T toad':s.wave===3?'The courtyard is clear':'Regroup before the next wave',450,174,31,mint)}
+ if(!count){box(140,137,620,74,14,ink,mint);tx(retreat?'The patrol retreats':s.entry?'Officer incoming  ·  S mount   T toad':s.flashback?'John falls back to the cradle':s.wave===3?'The courtyard is clear':'Regroup before the next wave',450,174,31,mint)}
  orders.forEach((o,j)=>{
  let lit=phase?phase.i===j:tut()?(!lesson&&j===0):peek===j;
  let e=b.u[o.id],str=o.msg+(o.loss&&!['Sweep','Charge'].includes(o.kind)?' · self −'+o.loss:'');
@@ -4919,6 +5053,8 @@ function footer(b,orders){
  if(!target&&!busy&&peek==null&&!first&&!boardOnly&&sel===0&&riding(s.u[0])&&seated(s)&&!u.done&&(mode==='Move'||mode==='Strike'&&meeting(s))){
  const slot=clashStep(s);msg=slot&&!meeting(s)?'Move to the gold marker to line up Clash.':meeting(s)?'Tap Clash above. The losing rider is thrown.':s.clashReady>s.round?'Clash returns in round '+s.clashReady+'.':'Line up the heads with two or more clear tiles between them.'
  }
+ const gs=guideState(s),gstep=gs?.steps[gs.i];
+ if(gs&&!target&&!busy&&peek==null&&!boardOnly)msg=gstep?'Step '+(gs.i+1)+' / '+gs.steps.length+'  ·  '+gstep.title+'. '+gstep.tip:'Your knights are ready. End the turn and watch John.';
  const result=feedbackText();
  if(result){
   box(46,1292,808,64,10,'#123b39','#4e9082',2);
@@ -4927,10 +5063,12 @@ function footer(b,orders){
  if(target&&mode==='Sling'){
   for(const [i,key] of ['Back','Rider','Mount','Confirm'].entries())button(42+i*206,1382,197,88,key,key,null,slingAim===key||key==='Confirm'&&!!slingAim,key==='Confirm'&&!slingAim)
  }else if(target||first||peek!=null||boardOnly)row(target?['Back','Confirm']:['Back'],1382,target?'Confirm':'Back');
- else row(use,1382,mode,use.filter(a=>a!=='Next'&&(u.done||a==='Move'&&u.moved||a==='Mount'&&(u.moved||!options(s,sel,a).length))));
- row(turnKeys(target),1478,'End turn',[...(target&&mode==='Sling'&&!slingAim?['Forecast']:[]),...(!undo.length?['Undo']:[]),...(target||first?['End turn']:[])])
+ else row(use,1382,mode,gs?use.filter(a=>!gstep||a!==gstep.m||sel!==gstep.id):use.filter(a=>a!=='Next'&&(u.done||a==='Move'&&u.moved||a==='Mount'&&(u.moved||!options(s,sel,a).length))));
+ row(turnKeys(target),1478,'End turn',[...(target&&mode==='Sling'&&!slingAim?['Forecast']:[]),...(!undo.length?['Undo']:[]),...(target||first||gstep?['End turn']:[])])
 }
 function panel(){
+ if(modal==='Telling')return drawNarration();
+ if(modal==='Flashback end')return fbEndPanel();
  if(modal==='Boss guide')return introBoss30();
  if(modal==='Salamander')return bossPanel();
  if(modal==='Combos')return drawCollection();
@@ -6546,6 +6684,7 @@ function render(time){if(school&&!duel){t=time;schoolView();return}
  drawBoard(injured?s:b,orders);pendingHP=null;damageFlags()});layer('head',()=>hud(b,orders));layer('foot',()=>{footer(b,orders);liveChain()});if(modal)layer('panel',panel)
 }
 function input(x,y,forced){if(school&&!duel)return schoolTap(forced);
+ if(modal==='Telling'&&!forced){narrNext(false);return}
  if(duel)return forced?royalTap(forced.k,forced.v):undefined;
  if(busy)return;
  let a=forced!==undefined?forced:targets.find(a=>x>=a.x&&x<a.x+a.w&&y>=a.y&&y<a.y+a.h);
@@ -6723,8 +6862,7 @@ Promise.all(Object.entries(assets).map(([k,v])=>new Promise((res,rej)=>{const im
  if(page){openSchool(page);resizeView();ready=true;wake();requestAnimationFrame(loop);return}
  bootSave(document.documentElement.dataset.battle);
  if(linkedGame()&&Array.isArray(window.parent.battlePrefs))[muted,fast,swift,comboTips=true]=window.parent.battlePrefs;
- if(!recovering&&!fast&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)introStart=performance.now()/1000;
- readGuides();lesson=guide.length;choose(lead());resizeView();ready=true;wake();requestAnimationFrame(loop)
+ readGuides();lesson=guide.length;choose(lead());resizeView();ready=true;wake();requestAnimationFrame(loop);storyStart()
 }).catch(err=>{console.warn(err);document.querySelector('aside').textContent='Please open the downloaded file in your browser.'});
 
 })();
