@@ -8,7 +8,7 @@ dialogue editor); scenes 3 and 11 are the V32 battles. `?scene=N` opens scene N.
 (`prototypes/v32`, `tools/make_web_playtest.sh`, `tools/deploy_web_playtest.py`).
 
 **New Training Yard (V36):** https://birdmanbadman.github.io/ri-tactics-playtest/v36/ is the same hub with the rebuilt
-yard. The front page is still V35. Built from `prototypes/v36`.
+yard. Add `?puzzles` for the puzzles or `?yard` for the yard, with everything unlocked. The front page is still V35. Built from `prototypes/v36`.
 
 Old notes:
 
