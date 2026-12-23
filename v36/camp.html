@@ -855,7 +855,7 @@ function localLight(a,b){
  return [.22+fire*(.57+flutter)+lamp*(.33+flutter*.5),.108+.09*(1-fire)+lightning*.42]
 }
 function groundFigure(key,a,b,w,h,jump,opacity,left=false,press=0){
- let strength=cl(1-jump/24);
+ let strength=cl(1-jump/24);standAt(a,b+3,isOurs(key));
  c.save();c.globalAlpha=opacity;
  // Soft shadow cast away from the campfire. Contact spots follow each sole.
  c.save();c.translate(a,b+2);
@@ -873,7 +873,7 @@ function groundFigure(key,a,b,w,h,jump,opacity,left=false,press=0){
 }
 function clayFigure(id,pose,uid,a,b,w,h,jump,opacity){
  let key=id+'_'+pose,lights=localLight(a,b);
- livingFigure(img[key],id,pose,uid,a,b,w,h,jump);
+ drawCutout(cutout(key,img[key]),a-w/2,b+6-h-jump,w,h);livingFigure(img[key],id,pose,uid,a,b,w,h,jump);
  c.save();c.globalCompositeOperation='screen';
  for(let i=0;i<2;i++){
  c.globalAlpha=lights[i]*opacity;
@@ -1095,9 +1095,11 @@ function climberDrop(u){
 const hogPoses=[[82,52,451,458,113,109],[724,78,448,434,112,106]];
 function hogArt(u,x,y,{curled=false,z=0,turn=0,alpha=1,hit=0}={}){
  const [hx,hy]=P(u.p),[tx0,ty]=P(u.tail||u.p),flip=hx<tx0?-1:1,breath=fast?0:.8*Math.sin(t*3+u.id);
- c.save();c.globalAlpha=alpha;for(const i of [-1,1])shadow(c,x+i*(hx-tx0)/2,y+i*(hy-ty)/2+3,39,13,.83);
+ c.save();c.globalAlpha=alpha;if(z<4&&!meet)standAt(x,y+4,true,1.5);else for(const i of [-1,1])shadow(c,x+i*(hx-tx0)/2,y+i*(hy-ty)/2+3,39,13,.83);
  const [sx,sy,sw,sh,w,h]=hogPoses[+(hy<ty)],ball=img.curl_0,round=116*ball.height/ball.width,paint=()=>curled?c.drawImage(ball,-58,24-round-breath,116,round+breath):c.drawImage(img.spines,sx,sy,sw,sh,-w/2,-h+29-breath,w,h);
- c.translate(x,y-z);c.rotate(turn);c.scale(flip,1);paint();
+ c.translate(x,y-z);c.rotate(turn);c.scale(flip,1);
+ if(curled)drawCutout(cutout('ball',ball),-58,24-round-breath,116,round+breath);else drawCutout(cutout('hog'+sx,img.spines,sx,sy,sw,sh),-w/2,-h+29-breath,w,h);
+ paint();
  if(hit){c.globalCompositeOperation='screen';c.globalAlpha=alpha*hit*.55;paint()}
  c.restore();return curled?round-20:h-25
 }
@@ -1591,6 +1593,7 @@ function performFigure(a,id,pose,uid,x,y,w,h,opacity,left){
   const extra=allyCards[a.card],enemy=enemyCards[a.card];
   let [sx,sy,sw,sh,dx,dy,dw,dh]=enemy||extra||clayCards[a.card],light=localLight(x,y);
   const card=()=>c.drawImage(enemy?img.foes:extra?img.allies:img.cards,sx,sy,sw,sh,x+h*dx,y+6-a.z+h*dy,h*dw,h*dh);
+  drawCutout(cutout(a.card,enemy?img.foes:extra?img.allies:img.cards,sx,sy,sw,sh),x+h*dx,y+6-a.z+h*dy,h*dw,h*dh);
   card();c.globalCompositeOperation='screen';c.globalAlpha=opacity*(.10*light[0]+.31*light[1]+.36*a.hit);card()
  }else{
   puppet=a;clayFigure(id,pose,uid,x,y,w,h,a.z,opacity);puppet=null;
@@ -1641,6 +1644,7 @@ function accents(){
 
 // Display state only. Positions are board-space points, never screen pixels.
 const lensVelocity=[0,0,0];
+const brightBoard=true;
 let splashes=[],lastLensTime=-1,linger=null,handLens=false;
 function clearStage(){clearRecap();windprints.length=0;idleCache.clear();lensVelocity.fill(0);splashes=[];linger=null;handLens=false;lastLensTime=-1}
 function takeLens(){lensVelocity.fill(0);handLens=true;linger=null;if(fx)fx.manual=true}
@@ -1664,6 +1668,7 @@ function sceneFrame(e){
  const limit=tut()?1.58:phase?1.32:swift?1.23:heavy?1.54:1.41;
  return framed(points,limit)
 }
+const dents=[[.09,.62,.34,1],[.9,.36,.3,1],[.55,1.02,.26,.7],[.33,.04,.22,.6]];
 const clayCache=new Map();
 function clayStrip(x,y,w,h,paint,depth=7){
  const W=Math.round(w),H=Math.round(h),key=[W,H,paint,depth].join('/');
@@ -1690,10 +1695,10 @@ function clayStrip(x,y,w,h,paint,depth=7){
    const top=d<0?0:Math.max(0,-ny-.55*nx)*Math.max(0,1-Math.abs(edge-.57)*2.1);
    const grain=rn()-.5;
    let detail=14*grain+2.7*Math.sin(a*.054+b*.067)+2*Math.cos(a*.12-b*.021)+top*58;
-   if(Math.abs(X)>W*.5-137){
-    const u=Math.abs(X)-W*.5+49,v=Y+H*.17;
-    const dist=Math.sqrt((u+v*.49)**2+.51*v*v);
-    detail+=cl(1-dist/72)*Math.sin(dist*1.41+Math.sin(v*.12))*19
+   // soft thumb dents
+   for(const [px,py,pr,deep] of dents){
+    const u=(b-H*py)/(H*pr),e=((a-W*px)/(H*pr*1.5))**2+u*u;
+    if(e<1.25)detail+=deep*(e<1?(26*u-10)*(1-e):0)+deep*Math.max(0,9*(1-Math.abs(e-1)*4))
    }
    if(d>3&&rn()<.0028) detail-=35;
    for(let k=0;k<3;k++)data[idx+k]=base[k]*light+detail;
@@ -1772,6 +1777,7 @@ function tourLabel32(){
 
 function trackCamera(){
  if(tour32){lens32();return}
+ if(!tut()&&!phase&&!fx&&zoom===1&&!handLens&&!fingers.size)cam=closeUp();
  const dt=lastLensTime<0?1/60:Math.min(.048,Math.max(0,t-lastLensTime));lastLensTime=t;
  if(fast){[X,Y,Z]=tut()||phase?[450,725,1]:cam;lensVelocity.fill(0);linger=null;return}
  const manual=handLens||fx?.manual||(!tut()&&!phase&&zoom>1.015);
@@ -2647,6 +2653,151 @@ function guardBaked(){
  })
 }
 
+// The brighter board: "Phase 1" of the visuals plan. A page switches it on with `const brightBoard=true`.
+// The new Ambush (camp.html) and the Postern, lessons and puzzles (courtyard.html) do. The old Ambush and the flashback don't.
+const bright=()=>typeof brightBoard!=='undefined';
+const isOurs=key=>/^(maeve|queen|ride|broc|aoife|donncha|ruairi|puffin|quills|curl|act|pig|classic|step)/.test(key);
+const ovalAt=(x,y,a,b,fill)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=fill;c.fill()};
+// A painted base under every figure: blue and gold for Roscommon, red for raiders.
+// Drawn once at four times its size, then reused.
+const stands=new Map;
+function standAt(x,y,ours,k=1){
+ let d=stands.get(ours);
+ if(!d){
+  d=document.createElement('canvas');d.width=440;d.height=300;const g=d.getContext('2d',{willReadFrequently:true}),keep=c;c=g;c.scale(4,4);c.translate(55,34);
+  const a=32,b=18.5,[hi,lo,rim,side]=ours?['#2f5fc4','#16357f','#ffc93c','#8a5a10']:['#cf4a35','#7c1d14','#f0a48c','#2a0d0a'];
+  shadow(c,4,8,a*1.45,b*1.45,.7);ovalAt(0,6.5,a,b,side);ovalAt(0,2,a,b,rim);
+  const q=c.createLinearGradient(-a,-b,a,b);q.addColorStop(0,hi);q.addColorStop(1,lo);ovalAt(0,1.6,a-3.4,b-2.3,q);c=keep;stands.set(ours,d)
+ }
+ c.drawImage(d,x-55*k,y-34*k,110*k,75*k)
+}
+// A cut-out line round a figure, warm on the fire side and cool on the other. Each picture is baked once.
+const cutouts=new Map;
+function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
+ let d=cutouts.get(id);if(d)return d;
+ const k=Math.min(1,300/sh),w=Math.round(sw*k),h=Math.round(sh*k),m=8,make=()=>{const q=document.createElement('canvas');q.width=w+2*m;q.height=h+2*m;return q};
+ const flat=(col)=>{const q=make(),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,q.width,q.height);return q};
+ d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),cool=flat('#a9d2f7'),warm=flat('#ffdf9c');
+ for(let i=0;i<20;i++)g.drawImage(dark,5.4*Math.cos(i*Math.PI/10),5.4*Math.sin(i*Math.PI/10));
+ g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6);
+ d.m=m/h;cutouts.set(id,d);return d
+}
+// Same place and size as the figure that goes on top of it.
+function drawCutout(d,x,y,w,h){const m=d.m*h;c.drawImage(d,x-m,y-m,w+2*m,h+2*m)}
+// Lighter, slightly calmer ground, so figures stand out.
+// The whole ground is painted once: the picture, the calmer board, anything `extra` adds, and a mirrored strip below for tall phones.
+let calmed=null;
+function calmGround(picture,extra){
+ if(!calmed){
+  const k=Math.min(2,Math.max(1,picture.width/900)),d=document.createElement('canvas');d.width=900*k;d.height=1.5*H*k;
+  const g=d.getContext('2d',{willReadFrequently:true}),keep=c;c=g;c.scale(k,k);
+  c.save();c.translate(0,2*H-2);c.scale(1,-1);c.drawImage(picture,0,0,900,H);c.restore();c.drawImage(picture,0,0,900,H);extra?.();
+  const e=(p,dx,dy)=>{const [x,y]=P(p);return [x+dx,y+dy]},[n,r,b,l]=stoneYard?['I1','I8','A8','A1']:['A1','H1','H8','A8'],q=[e(n,0,-46),e(r,55,0),e(b,0,46),e(l,-55,0)];
+  const fill=()=>{c.beginPath();for(const [x,y] of q)c.lineTo(x,y);c.closePath();c.fill()};
+  c.globalCompositeOperation='saturation';c.globalAlpha=.16;c.fillStyle='#808080';fill();
+  c.globalCompositeOperation='soft-light';c.globalAlpha=.42;c.fillStyle='#fff0d2';fill();c=keep;calmed=d
+ }
+ c.drawImage(calmed,0,0,900,1.5*H)
+}
+function heartAt(x,y,r,fill,edge){c.save();c.translate(x,y);c.scale(r,r);c.beginPath();c.moveTo(0,.95);c.bezierCurveTo(-1.5,-.05,-1.05,-1.05,-.45,-.95);c.bezierCurveTo(-.15,-.9,0,-.6,0,-.5);c.bezierCurveTo(0,-.6,.15,-.9,.45,-.95);c.bezierCurveTo(1.05,-1.05,1.5,-.05,0,.95);c.closePath();c.lineJoin='round';c.lineWidth=.34;c.strokeStyle=edge;c.stroke();c.fillStyle=fill;c.fill();c.restore()}
+function shieldAt(x,y,r,fill,edge){const p=[[-.95,-.85],[0,-1.1],[.95,-.85],[.8,.3],[0,1.1],[-.8,.3],[-.95,-.85]].map(([a,b])=>[x+a*r,y+b*r]);line(p,edge,r*.36);line(p,fill,1,true)}
+// Health: a heart and a round bar for us, a shield and a pointed bar for them. Anyone unhurt and not involved shows the number alone.
+const barSize=()=>Math.min(1.12,.74+.22*Z);
+function healthBar(a,b,hp,max,next,ours,done,lit,short){
+ const k=barSize()*(short?.86:1),w=66*k,h=17*k,cx=short?a:a-w/2,cy=b-4,x=cx+4*k,y=cy-h/2,r=18*k;
+ if(!short){
+  c.save();c.shadowColor='#0009';c.shadowBlur=5;c.shadowOffsetY=3;
+  if(ours)box(x-4,y-3,w+7,h+6,(h+6)/2,'#1b1210',lit?gold:'#f3dfb4',lit?4:2.2);
+  else{const p=[[x-4,y-3],[x+w-3,y-3],[x+w+8,cy],[x+w-3,y+h+3],[x-4,y+h+3],[x-4,y-3]];line(p,'#1b0b09',1,true);line(p,lit?gold:'#e9b39a',lit?4:2.2)}
+  c.restore();
+  const seg=(f,g,col)=>{if(g<=f)return;c.save();c.beginPath();c.roundRect(x,y,w,h,ours?h/2:2);c.clip();c.fillStyle=col;c.fillRect(x+w*f,y,w*(g-f),h);c.fillStyle='#ffffff50';c.fillRect(x+w*f,y+2,w*(g-f),h*.26);c.restore()};
+  seg(0,Math.min(hp,next)/max,ours?done?'#8fa7a0':'#6fcf52':'#f0543a');
+  if(next<hp)seg(next/max,hp/max,Math.sin(t*7)>0?'#fff3c4':'#e8b85a')
+ }
+ if(ours)heartAt(cx,cy,r,done?'#5d7a72':'#2f9a4a',lit?gold:'#f3dfb4');else shieldAt(cx,cy,r*.92,'#a3241a',lit?gold:'#e9b39a');
+ type32(String(next),cx,cy,26*k,'#fffbe6',38)
+}
+// Order cards: who attacks, whom, and how hard. Names stay in the banner when a card is tapped.
+function faceCard(i,n,id,lit,ev,past,value=id){
+ const w=862/n,x=20+i*w,y=108,m=x+w/2-3,cy=y+45,slim=n>3,R=slim?30:33,gap=slim?41:62,u=s.u[id];
+ const quiet=past||!ev||ev.skip||!ev.hits.length;
+ pulseGold(x+4,y,w-14,97,lit&&tut()&&!busy&&!phase&&entry()[2]==='card');
+ clayStrip(x+4,y,w-14,97,lit?'#efa841':quiet?'#33434a':'#14323c',6);
+ c.save();if(quiet&&!lit)c.globalAlpha=.7;portrait(u,m-gap,cy,R);c.restore();
+ box(m-gap-R-9,y-5,32,32,9,'#a93228','#ffe0a4',2.4);type32(String(i+1),m-gap-R+7,y+12,25,'#fff6dc',28);
+ const tx0=m+gap-(slim?4:12),ink=lit?'#4a230f':'#c4d3ce';
+ if(quiet){
+  const why=past?'✓':ev?.say?ev.say:!ev?'✕':/pin/i.test(ev.skip||'')?'pin':/cancel|burn/i.test(ev.skip||'')?'✕':ev.skip?'→':'miss';
+  type32(why,tx0-4,cy,why.length>1?29:42,ink,slim?66:84)
+ }else{
+  if(!slim)line([[m-9,cy-11],[m+8,cy],[m-9,cy+11]],lit?'#a93228':'#ff5a3c',2,true);
+  const h=ev.hits[0],more=ev.hits.length-1;
+  if(h.obj)shieldAt(tx0,cy,28,'#237565','#ffd257');
+  else if(h.steal)c.drawImage(img.stewpot,tx0-38,cy-40,76,76*img.stewpot.height/img.stewpot.width);
+  else if(s.u[h.id])portrait(s.u[h.id],tx0,cy,R);
+  if(!h.steal){disc(tx0+R*.78,cy+R*.66,19,'#c0341f','#ffe2b0',3);type32(h.moved?'→':'−'+(h.d||1),tx0+R*.78-1,cy+R*.66+1,25,'#fff6dc',34)}
+  if(more>0){disc(tx0+R*.8,cy-R*.7,15,'#254b63','#ffe2b0',2.4);type32('+'+more,tx0+R*.8-1,cy-R*.7+1,20,'#fff6dc',28)}
+ }
+ c.restore();targets.push({x,y,a:x,b:y,w:w-7,h:100,k:'card',v:value})
+}
+// The Postern's orders carry a sentence, such as "Maeve −4 · Recoil −3". The cards want it as hits.
+function readOrder(o){
+ const m=o.msg||'',hits=[];
+ for(const part of m.split(' · ')){
+  const q=part.match(/^(.+?) (?:−(\d+)|→ \S+)$/),u=q&&s.u.find(u=>u.id!==o.id&&u.hp>0&&unitName(u)===q[1]&&(!hits.some(h=>h.id===u.id)));
+  if(u)hits.push({id:u.id,d:+q[2]||0,moved:!q[2]})
+ }
+ hits.sort((a,b)=>(s.u[b.id].k<5)-(s.u[a.id].k<5));
+ const say=hits.length?'':m==='Cancelled'?'✕':/Stunned/.test(o.kind)?'stun':/Clash/.test(o.kind)?'clash':/Crash/.test(m)?'crash':/Cart/.test(m)?'cart':/Coals/.test(m)?'coals':/Flood/.test(m)?'flood':/Miss|Blocked/.test(m)?'miss':'→';
+ return {hits,say}
+}
+// A round opens on the whole camp, then the camera moves in on whoever is there.
+let opened=-9;
+function closeUp(){
+ if(t<opened+1.15)return [450,725,1];
+ const yard=stoneYard,z=viewport?.wide?1.3:1.62,spots=[...alive(s).filter(u=>!u.rest&&!u.away).flatMap(body),...(yard?[s.cart,s.trough,s.brazier,...(s.entry||[]),...s.pending,...s.orders.flatMap(o=>[...(o.tiles||[]),o.land])]:[cartAt(s),'F5',s.pot]).filter(Boolean)].map(P);
+ const xs=spots.map(p=>p[0]),ys=spots.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),a=Math.min(...ys)-95,b=Math.max(...ys)+45;
+ // the part of the board left clear between the banner and the bottom panel
+ const at=(k,v)=>viewport?.[k]&&!viewport.wide?(viewport[k][1]+v*viewport[k][2]-viewport.board[1])/viewport.board[2]:v;
+ const top=at('head',yard&&s.wave===2?500:386),low=at('foot',1262);
+ const Zoom=Math.max(1,Math.min(z,840/(r-l+(yard&&s.wave===2?200:110)),(low-top-20)/(b-a))),q=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+ return [q((l+r)/2,450/Zoom,900-450/Zoom),q((a+b)/2-((top+low)/2-725)/Zoom,725/Zoom,1600-875/Zoom),Zoom]
+}
+// ---- win and loss
+function standIn(list,y,h,gap){list.forEach((u,i)=>{const x=450+(i-(list.length-1)/2)*gap,j=i%2?0:16;standAt(x,y-j-4,true,h/112);figure(u)(x,y-j+6,gap*1.35,h)})}
+function medalAt(x,y,on,label,fresh){
+ c.save();c.translate(x,y);
+ if(on)for(const f of [-1,1])line([[f*8,20],[f*34,92],[f*15,80],[f*4,96],[-f*6,24]],f>0?'#1f4aa8':'#ffc93c',1,true);
+ disc(0,0,56,on?'#b87414':'#b9a78d');disc(0,-4,52,on?'#ffcb45':'#d5c5a8',on?'#fff0b0':'#e6d8bd',4);
+ if(on){const p=[];for(let i=0;i<=10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?14:33;p.push([Math.cos(a)*r,-4+Math.sin(a)*r])}line(p,'#8f5a0c',7);line(p,'#fff3c4',1,true)}
+ c.restore();type32(label,x,y+120,31,on?'#4a230f':'#8d7a63',214);if(fresh)type32('NEW',x,y+153,24,'#c0341f',90)
+}
+function brightRecap(won){
+ targets=[];const age=fast?3:Math.max(0,t-(won?victoryAt:lossAt)),rise=beat(age,0,.3),record=scores[s.layout||0],yard=stoneYard,up=s.u.filter(u=>pal(u)&&u.hp>0);
+ const r=c.createRadialGradient(450,560,60,450,560,950);
+ (won?[[0,'#ffcf6b'],[.45,'#e8842f'],[1,'#b8501f']]:[[0,'#47637a'],[.5,'#263c50'],[1,'#13202d']]).forEach(a=>r.addColorStop(...a));
+ c.fillStyle=r;c.fillRect(-2000,-1500,4900,4600);
+ if(won){
+  c.save();c.translate(450,560);c.globalAlpha=.2;const turn=fast?0:t*.05;
+  for(let i=0;i<16;i++){const a=i*Math.PI/8+turn;line([[0,0],[2600*Math.cos(a),2600*Math.sin(a)],[2600*Math.cos(a+.19),2600*Math.sin(a+.19)],[0,0]],'#fff3c4',1,true)}c.restore();
+  let seed=7;const rn=()=>(seed=seed*16807%2147483647)/2147483647;
+  for(let i=0;i<44;i++){const x=rn()*900,v=55+rn()*70,y=(rn()*900+(fast?0:age*v))%900+60,s=5+rn()*6;c.save();c.translate(x,y);c.rotate(rn()*6+(fast?0:age*2));c.beginPath();c.ellipse(0,0,s*1.4,s,0,0,7);c.fillStyle=['#1f4aa8','#ffc93c','#d8432f','#3f9a6a'][i%4];c.fill();c.fillStyle='#ffffff55';c.beginPath();c.ellipse(-s*.4,-s*.35,s*.5,s*.25,0,0,7);c.fill();c.restore()}
+ }
+ c.save();c.translate(450,238+30*(1-rise));c.rotate(-.022);clayStrip(-370,-66,740,132,won?'#ffcf5c':'#9fb0bb',7);clayStrip(-358,-55,716,110,won?'#1f4aa8':'#5a2f2a',7);inkText(modal.toUpperCase()+(won?'!':''),0,2,72,640,won?'#ffe9b4':'#f0dccb');c.restore();
+ if(won)standIn(up.filter(u=>u.k!==(yard?1:10)).slice(0,5).sort((a,b)=>(a.k===0)-(b.k===0)).reduce((o,u,i)=>i%2?[...o,u]:[u,...o],[]),738,244,up.length>5?160:176);
+ else{c.save();c.globalAlpha=.94;standAt(450,700,true,2.1);figure(s.u[0])(450,712,330,236);c.restore()}
+ clayStrip(38,790,824,won?560:570,won?'#e0893a':'#7d8f9b',12);clayStrip(52,804,796,won?528:538,won?'#ffe3ac':'#e9e2d2',8);
+ if(won){
+  (yard?['8 rounds','Everyone safe','Counter']:['Shields','Everyone safe','5 combos']).forEach((l,i)=>{const k=beat(age,.25+i*.2,.5+i*.2),q=1+.25*Math.sin(k*Math.PI);c.save();c.translate(220+230*i,884);c.scale(q,q);c.translate(-220-230*i,-884);medalAt(220+230*i,884,lastMedals[i]&&k>0,l,earnedNow[i]&&k>=1);c.restore()});
+  type32(s.round+' rounds   ·   '+(personalBest?'New best!':'Best '+record.best),450,1081,36,'#8a4a1c',700)
+ }else{
+  type32(yard?modal==='Maeve fell'?'Maeve fell in the courtyard':'The patrol closed in':s.hp?'The last defender fell':'The camp lost its last shield',450,866,44,'#4a230f',720);
+  evenRows(yard?modal==='Maeve fell'?'Try moving Maeve out of the bite, or guard the landing with Crosscut.':'Try sliding the cart into the charge lane.':s.hp?'Try pinning a dangerous raider before you move anyone.':'Try shoving the cart out of the way, or pushing raiders off their targets.',690,33,3).forEach((v,i)=>type32(v,450,938+i*44,33,'#6d4a33',720))
+ }
+ const link=won&&linkedGame(),key=(label,k,y,col,ink)=>{clayStrip(104,y,692,100,col,9);type32(label,450,y+48,44,ink,620);targets.push({x:104,y,a:104,b:y,w:692,h:108,k,v:null})};
+ key(link?yard?'Continue the story':'Travel to Limerick':won?'Play again':'Try again',link?'Travel':'Again',1116,'#efa841','#29190c');
+ key(link?'Play again':'Tutorial',link?'Again':yard?'Restart':'Restart tutorial',1228,'#254b63','#fff2d6')
+}
 // Shared targeting, preparation and tutorial presentation for battle scenes.
 function centerSelected(){
  const [x,y]=locationOf(s.u[sel]);
@@ -2743,7 +2894,7 @@ function mutedBoard35(){
 //  strike36   a red clay tile that is about to be hit            (on the ground)
 //  landing36  the amber tile somebody ends up on                 (on the ground)
 //  ghost36    a see-through copy of them, standing where they'll land (sorted with the figures)
-//  leap36     the arrow from one tile to the next                (over the figures)
+//  leap36     the arrow from one tile to the next                (on the ground, under the figures)
 //  skull36    floats above anyone who won't survive what is shown
 const AMBER='#ffac3d',RED='#ff4b32';
 const skullArt=new Image();skullArt.onload=()=>typeof wake==='function'&&wake(200);skullArt.src='data:image/webp;base64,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';
@@ -2789,33 +2940,51 @@ const tall36=u=>stoneYard?size[form(u)]:height[u.k];
 function ghost36(u,p,from,col=AMBER){
  const key=u.natterjack?'officer_0':art[u.k]+'_'+(stoneYard||pal(u)?0:1),h=u.natterjack?64:tall36(u),d=ghostSheet(key,col,h);if(!d)return;
  const [x,y]=P(p),H=h*(1+2*d.m),w=H*d.width/d.height,right=!from||P(from)[0]<=x,flip=stoneYard||pal(u)?!right:right;
- c.save();c.translate(x,y+5+h*d.m);if(flip)c.scale(-1,1);c.globalAlpha=(boardOnly?.4:.84)+(fast?0:.07*Math.sin(t*3));c.drawImage(d,-w/2,-H,w,H);c.restore()
+ c.save();c.translate(x,y+5+h*d.m);if(flip)c.scale(-1,1);c.globalAlpha=(boardOnly?.4:.72)+(fast?0:.07*Math.sin(t*3));c.drawImage(d,-w/2,-H,w,H);c.restore()
 }
-// `short` stops at the edge of the last tile, so the arrow never covers the ghost standing on it.
-function leap36(a,b,col=RED,lift=null,dash=false,short=0){
- if(!a||!b||a===b)return;
- const [x,y0]=P(a),[m,n0]=mix(b,a,short),len=Math.hypot(m-x,n0-y0),up=lift??30+len*.22,y=y0-14,n=n0-7;
- const q=[(x+m)/2,(y+n)/2-up*1.6],k=Math.max(1,Math.min(1.5,1.35/Z));
- const at=f=>[(1-f)**2*x+2*f*(1-f)*q[0]+f*f*m,(1-f)**2*y+2*f*(1-f)*q[1]+f*f*n];
- const s0=Math.min(.24,17/len),s1=1-Math.min(.3,17*k/len),pts=[];for(let i=0;i<=18;i++)pts.push(at(s0+(s1-s0)*i/18));
- const [ex,ey]=at(1),[bx,by]=at(s1),ang=Math.atan2(ey-by,ex-bx);
- const head=[[0,0],[-22*k,-13*k],[-16*k,0],[-22*k,13*k],[0,0]].map(([u,v])=>[ex+u*Math.cos(ang)-v*Math.sin(ang),ey+u*Math.sin(ang)+v*Math.cos(ang)]);
- c.save();c.shadowColor='#0008';c.shadowBlur=5;c.shadowOffsetY=4;line(pts,'#2b0f0c',12*k);line(head,'#2b0f0c',7*k);c.restore();
- c.save();if(dash){c.setLineDash([9*k,9*k]);c.lineDashOffset=fast?0:-t*34}
- line(pts,col,7*k);c.setLineDash([]);
- if(!dash){c.save();c.setLineDash([7,17]);c.lineDashOffset=fast?0:-t*40;line(pts,'#fff0cf',2.6*k);c.restore()}
- line(head,'#ffe9c4',3.4*k);line(head,col,1,true);c.restore()
+// Who stands on a tile, as a box round the figure: [middle, half width, top, bottom]. Arrows stop before it.
+function stander36(p){
+ const u=typeof p==='string'&&at(s,p);if(!u||u.away||u.rest)return null;
+ const [x,y]=P(p),big=!!u.tail;return [x,big?46:27,y-(big?88:tall36(u)*.94),y+9]
+}
+// The arrow lies on the ground, under every figure, and its head stops short of whoever is about to be hit.
+function leap36(a,b,col=RED,lift=null,dash=false,tag=-1){
+ if(!a||!b||a===b)return;const thin=thin36;stack36.push([-9e3,()=>groundArrow36(a,b,col,lift,dash,thin),tag])
+}
+function groundArrow36(a,b,col,lift,dash,thin){
+ const [x,y]=P(a),[m,n]=P(b),len=Math.hypot(m-x,n-y),bow=Math.min(20,lift??8)*(len>90?1:.3);
+ const q=[(x+m)/2+(m>x?1:-1)*bow*.6,(y+n)/2-bow],k=(thin?.66:1)*Math.max(.55,Math.min(1.4,1.75/Z));
+ const spot=f=>[(1-f)**2*x+2*f*(1-f)*q[0]+f*f*m,(1-f)**2*y+2*f*(1-f)*q[1]+f*f*n],box36=stander36(b);
+ let end=1;
+ if(box36){const [bx,w,top,foot]=box36,g=5;for(;end>.4;end-=.02){const [u,v]=spot(end);if(u<bx-w-g||u>bx+w+g||v<top-g||v>foot+g)break}end=Math.max(end,.46)}
+ const [ex,ey]=spot(end),[px,py]=spot(end-.04),ang=Math.atan2((ey-py)/.8,ex-px),L=22*k,near=len*end<L*1.6;
+ const flat=(u,v)=>[ex+u*Math.cos(ang)-v*Math.sin(ang),ey+(u*Math.sin(ang)+v*Math.cos(ang))*.8];
+ const head=[[0,0],[-L,-12*k],[-L*.72,0],[-L,12*k],[0,0]].map(([u,v])=>flat(u,v)),stop=Math.max(.05,end-L*.72/len),pts=[];
+ for(let i=0;i<=18;i++)pts.push(spot(.05+(stop-.05)*i/18));
+ c.save();
+ if(!near){line(pts,'#2b0f0c',11*k);line(head,'#2b0f0c',6*k);line(pts,col,6.6*k);
+  if(!thin){c.save();c.setLineDash([6*k,13*k]);c.lineDashOffset=fast?0:-t*30*k;line(pts,dash?'#2b0f0c':'#fff0cf',1.9*k);c.restore()}
+ }else line(head,'#2b0f0c',6*k);
+ line(head,'#ffe9c4',2.6*k);line(head,col,1,true);c.restore()
 }
 // A short clay label under a tile. Only where the board is big enough to have room for it.
 function tag36(p,str,col=AMBER){
- const [x,y]=P(p);c.save();c.translate(x,y+33);const k=Math.min(1,1.9/Z);c.scale(k,k);c.font=inkFont(15);const w=c.measureText(str).width+20;
+ const [x,y]=P(p);
+ // a health badge in the same spot matters more, and the amber tile already says it
+ if(bright()&&gaugeQueue.some(g=>Math.abs(g.x-x)<74&&Math.abs(g.y-y-33)<21))return;
+ c.save();c.font=inkFont(15);const w=c.measureText(str).width+20,k=Math.min(1,1.9/Z);
+ // slide sideways if somebody is standing where the label would go
+ const clash=d=>alive(s).filter(u=>!u.away&&!u.rest).some(u=>{const b=stander36(u.p);return b&&Math.abs(x+d-b[0])<w*k/2+b[1]-3&&y+22<b[3]&&y+44>b[2]});
+ const slide=[0,-14,14,-28,28,-42,42].find(d=>!clash(d))??0;
+ c.translate(x+slide,y+33);c.scale(k,k);
  box(-w/2,-11,w,22,7,col,'#33180a',2.6);tx(str,0,1,15,'#29140a');c.restore()
 }
 // Each board clears these, the marks fill them, and they are drawn with and after the figures.
 let stack36=[],over36=[];
-const fresh36=()=>{stack36=[];over36=[]},overlay36=()=>{for(const f of over36)f()};
+let plans36=0,thin36=false;
+const fresh36=()=>{stack36=[];over36=[];plans36=0},overlay36=()=>{for(const f of over36)f()};
 // The simplest plan: these tiles get hit, from there to here.
-function foe36(tiles,from,to=tiles.at(-1),lift=8){tiles.forEach(strike36);if(!fx)over36.push(()=>leap36(from,to,RED,lift))}
+function foe36(tiles,from,to=tiles.at(-1),lift=8){tiles.forEach(strike36);if(!fx)leap36(from,to,RED,lift)}
 let doomed36=new Set;
 // Who is standing now, but not on one of the later boards.
 function doom36(now,...later){
@@ -2832,29 +3001,30 @@ function skull36(x,y,k=1){
 // One enemy's plan, whatever kind it is. `board` is the position being shown, `o` its order there.
 // Returns what to draw over the figures, and puts any ghost into the stack.
 function plan36(board,o,talk=false){
- const stack=fx?[]:stack36,over=fx?[]:over36;
+ const stack=fx?[]:stack36,quiet=bright()&&!phase&&peek==null&&!focus35&&plans36++>0;
+ const arrow=(a,b,col,lift)=>{if(fx)return;thin36=quiet;leap36(a,b,col,lift,false,o.id);thin36=false};
  const u=board.u[o.id];if(!u?.hp||o.skip||o.msg==='Cancelled'||!o.tiles?.length)return;
  const kind=stoneYard?o.kind:({3:'Shot',4:'Cleave',7:'Rush'})[u.k]||'Bite',last=o.tiles.at(-1);
  if(['Advance','Clash','Stunned'].includes(kind))return;
  for(const p of o.tiles)strike36(p);
  const from=u.p;
  if(kind==='Pounce'){
-  over.push(()=>leap36(from,o.tiles[0]));
+  arrow(from,o.tiles[0],RED,20);
   if(o.land&&o.land!==from&&(free(board,o.land)||at(board,o.land)===u)){
    landing36(o.land);stack.push([P(o.land)[1]-1,()=>ghost36(u,o.land,o.tiles[0]),o.id]);
-   over.push(()=>{leap36(o.tiles[0],o.land,AMBER,22,false,.34);if(talk)tag36(o.land,'LANDS HERE')})
+   arrow(o.tiles[0],o.land,AMBER,8);if(talk&&!fx)over36.push(()=>tag36(o.land,'LANDS HERE'))
   }
   return
  }
- if(kind==='Sweep'||kind==='Cleave'){for(const p of o.tiles){const v=at(board,p);if(v&&pal(v))over.push(()=>leap36(from,p,RED,6))}return}
- if(kind==='Pull'){if(o.dest)over.push(()=>leap36(o.tiles[0],o.dest,'#c987ff',10));return}
- over.push(()=>leap36(from,last,RED,kind==='Shot'?14:kind==='Bite'||kind==='Jab'?10:4))
+ if(kind==='Sweep'||kind==='Cleave'){for(const p of o.tiles){const v=at(board,p);if(v&&pal(v))arrow(from,p,RED,4)}return}
+ if(kind==='Pull'){if(o.dest)arrow(o.tiles[0],o.dest,'#c987ff',4);return}
+ arrow(from,last,RED,kind==='Shot'?12:4)
 }
 // Everyone a move would shift: where they land, even if they don't live to stand there.
 function shifts36(now,then,skip=-1){
  for(const u of now.u){
   const v=then.u[u.id];if(!(u.hp>0)||u.away||u.rest||u.tail||!v||v.p===u.p||u.id===skip)continue;
-  landing36(v.p,'#7af0d4');stack36.push([P(v.p)[1]-1,()=>ghost36(u,v.p,u.p,'#7af0d4'),u.id]);over36.push(()=>leap36(u.p,v.p,'#5fe3c6'))
+  landing36(v.p,'#7af0d4');stack36.push([P(v.p)[1]-1,()=>ghost36(u,v.p,u.p,'#7af0d4'),u.id]);leap36(u.p,v.p,'#5fe3c6',14,false,u.id)
  }
 }
 
@@ -2890,23 +3060,15 @@ function gauges(board,focus){
   const lit=!busy&&!tut()&&(focus!=null?u.id===focus:u.id===sel);
   const x=450+(bar.x-X)*Z,y=725+(bar.y-Y)*Z;
   if(x<-15||x>915||y<245||y>1184)continue;
-  const w=Math.min(86,(bar.max>9?66:55)*Math.sqrt(Z)),h=Math.min(16,11*Math.sqrt(Z));
+  const w=92*barSize(),h=24*barSize();
   let a=Math.max(9+w/2,Math.min(891-w/2,x)),b=y-h;
   for(let tries=0;tries<6&&used.some(o=>Math.abs(a-o.a)<(w+o.w)/2+7&&Math.abs(b-o.b)<h+7);tries++)b-=h+7;
   used.push({a,b,w});
-  const tone=ally?u.done?'#96acb0':'#b8e889':'#ff8469';
-  box(a-w/2-3,b-h/2-3,w+6,h+6,4,'#211613',lit?gold:'#382218',lit?3:1.5);
-  for(let j=0;j<bar.hp;j++){
-   let l=a-w/2+j*w/bar.max;
-   if(!fx&&view!==s&&j>=view.u[bar.uid].hp){pulseLoss(l,b-h/2,w/bar.max-1.1,h);continue}
-   box(l,b-h/2,w/bar.max-1.1,h,1,tone);
-   box(l,b-h/2,w/bar.max-1.1,2,1,'#ffffff6b')
-  }
-  if(doomed36.has(bar.uid)){skull36(a,b-h/2-5);continue}
-  if(lit&&!ally){
-   const number=stoneYard?peek+1:foes(s).findIndex(e=>e.id===u.id)+1;
-   if(number>0){disc(a,b-h/2-24,18,ink,gold,2);tx(number,a,b-h/2-24,25,cream)}
-  }else if(lit){line([[a-6,b-h/2-15],[a+6,b-h/2-15],[a,b-h/2-7]],gold,1,true)}
+  const after=!fx&&view!==s?Math.max(0,view.u[bar.uid].hp):bar.hp,fallen=doomed36.has(bar.uid);
+  const calm=ally&&bar.hp===bar.max&&after===bar.hp&&!lit&&!evs.some(e=>!e.skip&&e.hits.some(h=>h.id===u.id));
+  healthBar(a,b,bar.hp,bar.max,Math.min(bar.hp,after),ally,u.done,lit,calm);
+  if(fallen)skull36(a,b-20);
+  else if(lit&&!ally&&!busy){const n=foes(s).findIndex(e=>e.id===u.id)+1;if(n){disc(a,b-46,18,ink,gold,2);tx(n,a,b-46,25,cream)}}
  }
  gaugeQueue=[]
 }
@@ -2972,58 +3134,7 @@ function lostBattle(title){
  modal=title
 }
 const linkedGame=()=>typeof window!=='undefined'&&window.parent!==window&&window.name==='ri-chapter';
-function recapPanel(won){
- targets=[];
- const elapsed=fast?3:Math.max(0,t-(won?victoryAt:lossAt)),rise=beat(elapsed,0,.26);
- const tint=won?gold:'#f3a681', record=scores[s.layout||0];
- const friends=s.u.filter(u=>friend(u.k)&&u.hp>0).length;
- const stat=stoneYard?gates.filter(q=>s.posts[q]>0).length+' / 2':s.hp+' / 3';
- const free=highlights.filter(h=>h.round>1);
- const combos=free.filter(h=>h.chain);
- const best=(combos.length?combos:free).reduce((a,h)=>!a||h.score>a.score?h:a,null);
- c.save();scrim36();
- c.translate(0,15*(1-rise));enamel(43,223,814,1154);
- const name=stoneYard?'FIGHT TO THE POSTERN':'MIDNIGHT AMBUSH';
- clayBanner({x:450,y:308,scale:.93,accent:won?'#ffda88':'#d9583f',picture:figure(s.u[0]),heading:modal,copy:won?layouts[s.layout||0][0]==='Original'?'Midnight Ambush won':layouts[s.layout||0][0]:'Round '+s.round,key:'recap'});
- tx(won?(personalBest?'New best  ·  ':'Best  ·  ')+record.best+(record.best===1?' round':' rounds')+'  ·  '+(s.combos||0)+' combos':'Defeat',450,438,30,won?mint:cream);
- for(const [i,[num,label]] of [[s.round,'Rounds'],[stat,stoneYard?'Beacons lit':'Shields'],[friends+' / 6','Survivors']].entries()){
-  const x=219+i*231;
-  if(i)line([[x-116,485],[x-116,568]],'#997e4d',2);
-  tx(num,x,501,43,cream,'Title');tx(label,x,554,28,gold)
- }
- box(92,604,716,193,12,'#0a1e22','#836744',2);
- if(best){
-  tx((best.chain?'TACTICAL COMBO':'BEST STRIKE')+'    /    ROUND '+best.round,450,646,25,gold);
-  tx(best.why,450,708,40,cream,'Title','center',656);
-  tx(best.victim+'   ·   −'+best.loss+' HP'+(best.kos?'   ·   '+best.kos+' KO':''),450,759,29,mint,'Bold','center',640)
- }else{
-  tx(won?'OBJECTIVE COMPLETE':'NEXT ATTEMPT',450,662,28,tint);
-  tx(won?(stoneYard?'The postern is open.':'The camp is safe.'):'Preview the enemy turn before you commit.',450,732,31,cream,'Bold','center',655)
- }
- if(won){
-  tx('HONOURS   /   '+lastMedals.filter(Boolean).length+' OF 3',450,844,24,gold);
-  for(const [i,label] of (stoneYard?['Beacons','Party','Counter']:['Shields','Party','5 combos']).entries()){
-   const x=216+i*234,v=beat(elapsed,.22+i*.19,.48+i*.19),ok=lastMedals[i];
-   c.save();c.translate(x,912);c.scale(1+.15*Math.sin(v*Math.PI),1+.15*Math.sin(v*Math.PI));
-   disc(0,0,40,'#102326',ok&&v?gold:'#796951',3);
-   if(ok){c.globalAlpha=v;disc(0,0,33,'#83541d',gold,2);insignia('Confirm',0,0,.92,cream)}
-   else line([[-10,0],[10,0]],'#aa9475',3);
-   c.restore();tx(label,x,985,28,ok?cream:'#b6b5ac','Bold','center',213);
-   if(ok&&earnedNow[i]&&v>.8)tx('NEW',x,1021,21,mint)
-  }
- }else{
-  const cause=stoneYard?(modal==='Maeve fell'?'Maeve fell in the courtyard':'Both beacons went dark'):s.hp?'The last defender fell':'The camp lost its last shield';
-  tx(cause,450,873,37,tint,'Title','center',695);
-  const tip=stoneYard?(modal==='Maeve fell'?'Move Maeve out of the bite. Guard the landing with Crosscut.':'Slide the cart into the attack line to cover a beacon.'):s.hp?'Pin a dangerous attacker before moving another ally.':'Shove the cart out of the way, or push raiders off their targets.';
-  wrap(tip,943,31)
- }
- const linked=won&&linkedGame();
- button(93,1063,714,111,linked?(stoneYard?'Continue to Surrender':'Travel to Limerick'):'Rematch from round 2',linked?'Travel':'Again',null,true);
- button(93,1204,714,106,linked?'Rematch':'Tutorial',linked?'Again':stoneYard?'Restart':'Restart tutorial');
- 
- c.restore()
-}
-function victoryPanel(){recapPanel(true)}
+function victoryPanel(){brightRecap(true)}
 // The roll call animates the live board without moving any simulation pieces.
 const bill=[2,1,0,3,5,4], lines33=[
  [2,'Maeve! Raiders on Tarbh’s back!','That archer’s aiming at the cart.'],
@@ -3262,7 +3373,7 @@ function screenLayout(w,h){
 function regionMap(kind){
  if(kind!=='panel')return viewport[kind];
  const {w,h}=viewport;
- const height=modal==='Paused'?1130:modal==='Turn forecast'?1340:modal==='End your turn?'?1050:victoryAt!==null||lossAt!==null?1200:910;
+ const height=modal==='Paused'?1130:modal==='Turn forecast'?1340:modal==='End your turn?'?1050:victoryAt!==null||lossAt!==null?(bright()?1330:1200):910;
  const scale=Math.min(w/900,h/height);
  return [(w-900*scale)/2,h/2-800*scale,scale]
 }
@@ -3273,7 +3384,7 @@ function layer(name,paint){
  c.save();c.scale(cv.width/w,cv.height/h);
  if(name==='board'){
   c.fillStyle='#091a20';c.fillRect(0,0,w,h);
-  c.beginPath();c.rect(x,wide?y+236*z:y,900*z,(wide?956:1600)*z);c.clip()
+  c.beginPath();c.rect(x,wide?y+236*z:y,900*z,wide?956*z:h);c.clip()
  }else if(name==='panel'){
   c.fillStyle=modal==='End your turn?'?'#1d120a9c':'#061116ce';c.fillRect(0,0,w,h)
  }
@@ -3517,7 +3628,7 @@ function characterCard(k,dt,count,foot){
  // the name, and whose side they are on under a flag planted in the slab
  const flag=img['flag_'+(enemy?'raiders':'roscommon')],up=quiet33||fast?1:beat(dt,.38,.62),fk=1.62,ink='#5b3208';
  c.save();c.translate(left+(enemy?1:-1)*420*(1-pop),titleY);c.globalAlpha=pop;c.rotate(enemy?.036:-.036);
- block32(-426,-34,852,166,'#ffc450','#ffe096');type32(names[k].toUpperCase(),-168,26,98,'#121b1c',446);
+ block32(-426,-34,852,166,'#ffc450','#ffe096');inkText(names[k].toUpperCase(),-190,26,104,430,'#fff3cf','#5a2a0c');
  type32(enemy?'RAIDERS':'ROSCOMMON',290,32,36,ink,206);
  c.save();c.translate(216,-16);
  // it settles into the clay, then stirs a little, a few poses a second like the rest of the puppets
@@ -3598,7 +3709,7 @@ function update(){
  cache=null;errorAt=-10;notice='';
  let p=tut()?entry()?.slice(4):[450,725,zoom];cam=p||[450,725,1];
  if(phase)cam=phase.cam;
- if(!tut()&&!phase)cam=[450+pan[0],725+pan[1],zoom];
+ if(!tut()&&!phase)cam=zoom===1&&!handLens?closeUp():[450+pan[0],725+pan[1],zoom];
  if(fast){[X,Y,Z]=cam}
 }
 function wrong(){errorAt=t;sound(162,.11,.04)}
@@ -3653,7 +3764,7 @@ function nextRound(){
  let old=s.saves,limit=s.u.length,travel={};advance(s,travel);
  for(let a of foes(s))if(a.id>=limit&&!travel[a.id])travel[a.id]=[a.p];
  if(!replay||s.round!==2)arrival32(limit,travel);
- entrances=fast||replay&&s.round===2?null:{start:t,len:.57,paths:travel};arrivalTrail(entrances);arrivalSound(entrances);undo=[];zoom=1;pan=[0,0];if(!allies(s).length){lostBattle('Camp overrun');return}
+ entrances=fast||replay&&s.round===2?null:{start:t,len:.57,paths:travel};arrivalTrail(entrances);arrivalSound(entrances);undo=[];zoom=1;pan=[0,0];opened=t;handLens=false;if(!allies(s).length){lostBattle('Camp overrun');return}
  selection(allies(s)[0].id);
  hint=null;
  if(tut()){sel=0;mode=''}
@@ -3761,7 +3872,7 @@ function renderWorld(){
  gaugeQueue=[];fresh36();
  c.save();c.translate(450,725);if(!demo?.on)kickBoard();c.scale(Z,Z);c.translate(-X,-Y);
  if(demo?.on)demoGround();else{
- c.drawImage(img.camp,0,0,900,H);c.drawImage(img.cliff,0,780,900,580);if(!fast){storm(t*1000);weatherGround()}
+ calmGround(img.camp,()=>c.drawImage(img.cliff,0,780,900,580));if(!fast){storm(t*1000);weatherGround()}
  drawSlick(fx&&actionTime(fx)>=fx.hit?fx.after:s);paintStains();burrowWave();mutedBoard35()}
  let threats=new Map,focus=null;
  if(introStart===null){
@@ -3803,7 +3914,7 @@ function renderWorld(){
   else{
    landing36(actor.p,'#7af0d4');const [,m,q]=tut()?meta().act:[0,mode,target],via=m==='Toss'&&q!==actor.p&&q;
    // thrown onto the quills, he bounces off to a free tile beside them
-   over36.push(()=>{leap36(old.p,via||actor.p,'#5fe3c6');if(via)leap36(via,actor.p,'#5fe3c6',18,false,.2)});
+   leap36(old.p,via||actor.p,'#5fe3c6',14,false,old.id);if(via)leap36(via,actor.p,'#5fe3c6',8,false,old.id);
    // a raider who gets hurt is still drawn where he was, so his copy shows the landing
    if(actor.hp<old.hp)stack36.push([P(actor.p)[1]-1,()=>ghost36(old,actor.p,old.p,'#7af0d4'),old.id])
   }
@@ -3866,12 +3977,7 @@ function ribbon(){
  let on=tut()&&entry()[2]==='card'&&!phase?entry()[3]===id:id===activeEnemy();
  let e=view.u[id],ev=phase&&phase.id===id?phase.ev:evs.find(v=>v.id===id);
  let past=phase&&(j<phase.i||j===phase.i&&phase.past);
- let dangerNow=ev?.hits.some(v=>v.obj||v.steal||friend(s.u[v.id]?.k));
- let summary=past?(ev?.skip||'Resolved'):!ev?'Defeated':ev.skip||(ev.hits.length?ev.hits.map(h=>h.steal?'Steals the stew':h.flee?'Escapes!':h.n+' −'+h.d).join(' · '):'Empty tile');
- if(ev?.hits.length===1&&ev.hits[0].obj&&!ev.hits[0].flee&&!past)summary+=' shield';
- if(summary.length>17&&ev?.hits.length>1&&!past)summary=ev.hits.length+' targets hit';
- if(ev?.burn&&!past&&ev.skip!=='Burn KO')summary='Burn −1 · '+summary;
- orderTile(j,ids.length,names[e.k],summary,dangerNow&&!past,on,id)
+ grey35(()=>faceCard(j,ids.length,id,on,ev,past),focus35&&focus35.o.id!==id)
  })
 }
 function wrap(str,y,size=34){evenRows(str,740,size,3).forEach((v,i)=>tx(v,450,y+i*size*1.28,size,cream,'Body','center',760))}
@@ -3884,7 +3990,11 @@ function lower(){
  if(!busy&&!phase&&!guide&&!tut()&&peek!=null){
   const u=s.u[peek],o=evs.find(v=>v.id===peek);
   const hits=o?.hits.map(h=>h.steal?'the stew':h.flee?'the way out':h.n+'  −'+h.d+(h.obj?' shield':' HP')).join('   ·   ');
-  return inspect32(u,skillsFor(u),u.loot?hits?'He jumps next turn, and we lose a shield. Knock him over first.':'Running for the edge with our stew.':o?.skip||(hits?'Targets '+hits:'No target in range')+(tooBig(u.k)?'   ·   Too big to toss':''))
+  return inspect32(u,skillsFor(u),u.loot?hits?'He jumps next turn, and we lose a shield. Knock him over first.':'Running for the edge with our stew.':o?.skip||(hits?'Targets '+hits:'No target in range')+(tooBig(u.k)?'. Too big to toss.':''))
+ }
+ if(busy&&!phase&&!guide){
+  // nothing to press while a move plays, so the panel makes way for it
+  const a=s.u[fx?.id??sel];tell(a,owns36(names[a.k],!fx?'':fx.m==='Sword'?'Greatsword':fx.m),'');return
  }
  let err=t-errorAt<1.2;
  if(guide){
@@ -3941,7 +4051,7 @@ function panel(){
  if(modal==='Paused'&&viewport){targets=[];return mobilePanel()}
 
  if(victoryAt!==null&&modal===(stoneYard?'Postern reached':'Camp secured'))return victoryPanel();
- if(['Camp overrun','Maeve fell','Route lost'].includes(modal))return recapPanel(false);
+ if(['Camp overrun','Maeve fell','Route lost'].includes(modal))return brightRecap(false);
  if(modal==='Turn forecast')return planPanel();
  if(modal==='End your turn?')return endTurn36();
  scrim36();targets=[];
@@ -4071,7 +4181,7 @@ function up(e,cancel=false){
  if(!hit&&(!boardGesture||!onBoard(...p)))return;
  if(hit?.k==='Backup'){exportCopy();return}
  if(hit?.k==='Reset view'||hit?.k==='Fit'){
-  takeLens();handLens=false;zoom=1;pan=[0,0];cam=[450,725,1];if(fast)[X,Y,Z]=cam;
+  takeLens();zoom=1;pan=[0,0];cam=[450,725,1];if(fast)[X,Y,Z]=cam;
   if(tut())update();modal='';recovering=false;checkpoint();targets=[];return
  }
  const now=performance.now(),was=target;
