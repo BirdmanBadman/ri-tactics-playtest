@@ -3276,18 +3276,21 @@ const DEMOS={
  9:{name:'Crosscut',ally:'Maeve',line:'He guards 2 tiles, Maeve shoves one in',on:[[9,'H8'],[4,'G7'],[0,'F7']],
   acts:[[does(0,'Move','H6')],[does(0,'Crosscut','H7'),'H7 H8'],[does(2,'Sword','G7'),'H7 H8']]},
  10:{name:'Curl up',line:'Anyone who attacks him loses 2',on:[[10,'F7'],[4,'H7']],
-  acts:[[does(0,'Curl up','F7'),'F7'],[walkTo(1,'G7')],[raid(1,null,'F7'),'F7']]}
+  // he uncurls before raiders next move, so the raider has to be in place first
+  acts:[[walkTo(1,'G7')],[does(0,'Curl up','F7'),'F7'],[raid(1,null,'F7'),'F7']]}
 };
 let demo=null,meet=null;
-const reels={},GAP={before:.6,between:.2,after:1};
+const reels={},GAP={before:.6,between:.2,warn:.75,after:1};
 // Works out every beat of a scene once: the board before and after, and the battle's own animation for it.
 function reel(k){
  if(reels[k])return reels[k];
  const {on,acts,pot}=DEMOS[k];
  let b={...initial(),round:1,cart:'A1',pot:pot||null,u:on.map(([k,p,rest],id)=>({id,k,p,hp:life[k],done:false,moved:false,pin:false,ready:true,...(rest?{rest:true,fresh:true}:{})}))};
- const parts=acts.map(([f,tiles])=>{const after=clone(b),e=f(after);for(const u of after.u)u.done=false;const part={before:b,after,e,tiles:tiles?tiles.split(' '):[],foe:!friend(b.u[e.id].k)};b=clone(after);return part});
+ const parts=acts.map(([f,tiles])=>{const after=clone(b),e=f(after);for(const u of after.u)u.done=false;const part={before:b,after,e,tiles:tiles?tiles.split(' '):[],foe:!friend(b.u[e.id].k)};
+  // raiders mark their tiles in red before they strike, as they do in the battle
+  part.lead=part.foe&&tiles?GAP.warn:0;b=clone(after);return part});
  staged(()=>{for(const p of parts){s=view=p.before;p.fx=clip(p.e,p.after);p.len=p.fx.len*1.2}});
- return reels[k]={parts,len:GAP.before+parts.reduce((n,p)=>n+p.len+GAP.between,0)+GAP.after}
+ return reels[k]={parts,len:GAP.before+parts.reduce((n,p)=>n+p.lead+p.len+GAP.between,0)+GAP.after}
 }
 // Borrows the battle's drawing for the little board and puts everything back afterwards.
 function staged(fn){
@@ -3311,7 +3314,10 @@ function littleBoard(k,dt,cx,cy,z){
  let at=dt%len-GAP.before,part=parts[0],f=-1;
  // with motion turned down, just the start and the outcome
  if(quiet){if(dt%4>1.6){part=parts.at(-1);f=1}}
- else for(const p of parts){if(at<0)break;part=p;f=at/p.len;if(at<p.len)break;at-=p.len+GAP.between;f=1}
+ else for(const p of parts){
+  if(at<0)break;part=p;f=-1;at-=p.lead;if(at<0)break;
+  f=at/p.len;if(at<p.len)break;at-=p.len+GAP.between;f=1
+ }
  const running=f>=0&&f<1;
  staged(()=>{
   s=view=f>=1?part.after:part.before;
@@ -3319,7 +3325,7 @@ function littleBoard(k,dt,cx,cy,z){
    fx=part.fx;fx.start=t-f*fx.len;
    if(dt<len&&demo?.said!==part){demo.said=part;try{voiceAction(fx)}catch{}}
   }
-  demo.marks=f<1?part.tiles.map(p=>[p,part.foe?hot:gold,.34]):[];
+  demo.marks=f<1&&(f>=0||part.lead)?part.tiles.map(p=>[p,part.foe?hot:gold,.34]):[];
   demo.after=running&&f>fx.hit?part.after:null;demo.on=true;
   c.save();[X,Y,Z]=[450,1030,z];c.translate(cx-450,cy-725);renderWorld();c.restore();demo.on=false
  })
