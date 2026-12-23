@@ -1091,7 +1091,7 @@ function drawPot(p,z=0,scale=1){
 function drawCampItems(add){
  const show=fx&&actionTime(fx)>=fx.hit?fx.after:view;
  if(show.pot)add(show.pot,()=>drawPot(show.pot));
- if(demo?.on)return;
+ if(demo?.on){for(const u of resting(view)){const [x,y]=P(u.p);add([x,y+1],()=>drawHog(u),u.id)}return}
  const waiting=resting(fx?s:view),swap=fx?.m==='Swap'?actionTime(fx):0;
  for(const p of Object.keys(ropes)){
   const u=waiting.find(u=>u.p===p),[x,y]=P(p),out=swap&&fx.bed&&fx.to===p?s.u[fx.id]:null;
@@ -3251,54 +3251,43 @@ function mobilePanel(){
 
 // Character cards: the big figure, their name, and a 3x3 clay board on which they really do each thing they can do.
 // The six on the board at the start are shown before the battle. The others get theirs the first time they join the fight.
-// Every demo is played through the battle's own rules (act / resolveOne), so a card cannot promise what a move doesn't do.
+// Each card loops one short scene of that character's main ability, sometimes with a friend to show a combo.
+// Every scene is played through the battle's own rules (act / resolveOne), so a card cannot promise what a move doesn't do.
 const does=(id,m,p,first)=>b=>act(b,id,m,p,first),
 walkTo=(id,...route)=>b=>{const u=b.u[id],e={id,m:'Advance',from:u.p,to:route.at(-1),route};u.p=e.to;return e},
 raid=(id,d,to)=>b=>{const u=b.u[id],m=skillsFor(u),from=u.p;u.d=d;u.ready=true;const ev=resolveOne(b,id);return {id,m,from,to:to||ev.tiles[0],enemy:true}};
-// [button, line, setup or null to carry on, what happens, tiles to light, their colour, stewpot]
+// name, who helps, the line under it, who stands where, and what happens: [action, tiles to light while it happens]
 const DEMOS={
- 0:[['Move','Up to 3 tiles',[[0,'H8'],[4,'G7'],[1,'F6']],[does(0,'Move','F7')],'F7 F8 G8 H7 H6',blue],
-  ['Greatsword','Hit for 2 and push 1 tile',null,[does(0,'Sword','G7')],'G7',gold],
-  ['Rally','Move a friend up to 2 tiles',null,[does(0,'Rally','H6','F6')],'G6 H6 G7',mint]],
- 1:[['Move','Up to 3 tiles',[[1,'G6'],[4,'G8'],[3,'H6']],[does(0,'Move','F8')],'F6 F7 F8 G7 H7',blue],
-  ['Claw','Hit a raider beside him for 2',null,[does(0,'Claw','G8')],'G8',gold],
-  ['Dig','Pop up under a raider within 4 tiles',null,[does(0,'Dig','H7','H6')],'H6',gold]],
+ 0:{name:'Greatsword',line:'Hits for 2 and knocks a raider back',on:[[0,'H8'],[4,'G7']],
+  acts:[[does(0,'Move','F7')],[does(0,'Sword','G7'),'G7']]},
+ 1:{name:'Dig',line:'Pops up under a raider and throws him',on:[[1,'F8'],[3,'H6']],
+  acts:[[does(0,'Dig','H7','H6'),'H6']]},
  // the rules know Aoife as unit 2
- 2:[['Move','Up to 3 tiles',[[4,'H7'],[1,'F6'],[2,'H8']],[does(2,'Move','F7')],'F7 F8 G8 G7 G6',blue],
-  ['Arrow','Hit for 2, up to 6 tiles in a line',null,[does(2,'Arrow','H7')],'G7 H7',gold],
-  ['Impact','Hit for 1 and push 1 tile',[[4,'G7'],[1,'F6'],[2,'F7']],[does(2,'Impact','G7')],'G7',gold],
-  ['Pin','Stop a raider’s next attack',null,[does(2,'Pin','H7')],'G7 H7',mint]],
- 3:[['Move','Up to 2 tiles',[[3,'F6'],[0,'H8']],[walkTo(0,'F7','F8')],'F7 F8 G6 G7 H6',blue],
-  ['Shot','Hits the first thing in line for 2',null,[raid(0,[1,0],'H8')],'G8 H8',hot]],
- 5:[['Move','Up to 2 tiles',[[5,'H6'],[1,'F7']],[walkTo(0,'H7','G7')],'G6 H7 H8 G7 F6',blue],
-  ['Stab','Hits the tile in front for 2',null,[raid(0,[-1,0])],'F7',hot],
-  ['Steal','Grabs the stew, then runs for it',[[5,'G7'],[1,'F8']],[raid(0,[1,0])],'H7',hot,'H7']],
- 4:[['Move','Up to 2 tiles',[[4,'G6'],[0,'F7'],[1,'G8']],[walkTo(0,'H6','H7')],'F6 H6 H7 G7',blue],
-  ['Cleave','Hits all 4 tiles around him for 3',[[4,'G7'],[0,'F7'],[1,'G8']],[raid(0,null,'F7')],'F7 G6 H7 G8',hot]],
- 8:[['Move','Up to 3 tiles',[[8,'H8'],[4,'G7']],[does(0,'Move','F7')],'F7 F8 G8 H7 H6',blue],
-  ['Strike','Hit a raider beside him for 2',null,[does(0,'Strike','G7')],'G7',gold],
-  ['Toss','Throw a raider onto a tile beside him',null,[does(0,'Toss','F8','G7')],'F6 F8',mint]],
- 9:[['Move','Up to 3 tiles',[[9,'G8'],[4,'G6']],[does(0,'Move','F6')],'F6 F7 F8 G7 H7 H8',blue],
-  ['Strike','Hit a raider beside him for 2',null,[does(0,'Strike','G6')],'G6',gold],
-  ['Crosscut','Guard 2 tiles. Shove a raider in for 3',[[9,'H6'],[4,'G7'],[0,'F7']],[does(0,'Crosscut','H7'),does(2,'Sword','G7')],'H7 H8',gold]],
- 10:[['Move','Up to 3 tiles',[[10,'H8'],[4,'G7']],[does(0,'Move','F7')],'F7 F8 G8 H7 H6',blue],
-  ['Strike','Hit a raider beside him for 2',null,[does(0,'Strike','G7')],'G7',gold],
-  ['Curl up','Anyone who attacks him loses 2',null,[does(0,'Curl up','F7'),raid(1,null,'F7')],'F7',mint]]
+ 2:{name:'Arrow',ally:'Maeve',line:'Maeve lines him up, Aoife shoots',on:[[4,'G6'],[0,'F8'],[2,'H8']],
+  acts:[[does(1,'Move','F6')],[does(1,'Sword','G6'),'G6'],[does(2,'Arrow','H6'),'H7 H6']]},
+ 3:{name:'Shot',line:'Shoots the first thing in line for 2',on:[[3,'F6'],[0,'H8']],
+  acts:[[walkTo(0,'F7','F8')],[raid(0,[1,0],'H8'),'G8 H8']]},
+ 5:{name:'Steal',line:'Grabs the stew and runs for it',on:[[5,'G6'],[1,'F8']],pot:'H7',
+  acts:[[walkTo(0,'G7')],[raid(0,[1,0]),'H7'],[walkTo(0,'G6','H6')]]},
+ 4:{name:'Cleave',line:'Hits everyone beside him for 3',on:[[4,'H6'],[0,'F7'],[1,'G8']],
+  acts:[[walkTo(0,'H7','G7')],[raid(0,null,'F7'),'F7 G6 H7 G8']]},
+ 8:{name:'Toss',ally:'Hedgehog',line:'Throws a raider onto the quills for 4',on:[[8,'F7'],[4,'G7'],[10,'H8',true]],
+  acts:[[does(0,'Move','G8')],[does(0,'Toss','H8','G7'),'H8']]},
+ 9:{name:'Crosscut',ally:'Maeve',line:'He guards 2 tiles, Maeve shoves one in',on:[[9,'H8'],[4,'G7'],[0,'F7']],
+  acts:[[does(0,'Move','H6')],[does(0,'Crosscut','H7'),'H7 H8'],[does(2,'Sword','G7'),'H7 H8']]},
+ 10:{name:'Curl up',line:'Anyone who attacks him loses 2',on:[[10,'F7'],[4,'H7']],
+  acts:[[does(0,'Curl up','F7'),'F7'],[walkTo(1,'G7')],[raid(1,null,'F7'),'F7']]}
 };
 let demo=null,meet=null;
-const reels={},GAP={before:.75,after:.6};
-// Works out every beat of a card once: the board before and after, and the battle's own animation for it.
+const reels={},GAP={before:.6,between:.2,after:1};
+// Works out every beat of a scene once: the board before and after, and the battle's own animation for it.
 function reel(k){
  if(reels[k])return reels[k];
- let b=null;const out=[];
- for(const [name,line,setup,acts,tiles,colour,pot] of DEMOS[k]){
-  if(setup)b={...initial(),round:1,cart:'A1',pot:pot||null,u:setup.map(([k,p],id)=>({id,k,p,hp:life[k],done:false,moved:false,pin:false,ready:true}))};
-  for(const u of b.u){u.done=u.moved=false;delete u.rallied;delete u.stepsUsed}
-  const parts=acts.map(f=>{const after=clone(b),e=f(after),part={before:b,after,e};b=clone(after);return part});
-  staged(()=>{for(const p of parts){s=view=p.before;p.fx=clip(p.e,p.after);p.len=p.fx.len*1.2}});
-  out.push({name,line,tiles:tiles.split(' '),colour,parts,len:GAP.before+parts.reduce((n,p)=>n+p.len+.25,0)+GAP.after})
- }
- return reels[k]=out
+ const {on,acts,pot}=DEMOS[k];
+ let b={...initial(),round:1,cart:'A1',pot:pot||null,u:on.map(([k,p,rest],id)=>({id,k,p,hp:life[k],done:false,moved:false,pin:false,ready:true,...(rest?{rest:true,fresh:true}:{})}))};
+ const parts=acts.map(([f,tiles])=>{const after=clone(b),e=f(after);for(const u of after.u)u.done=false;const part={before:b,after,e,tiles:tiles?tiles.split(' '):[],foe:!friend(b.u[e.id].k)};b=clone(after);return part});
+ staged(()=>{for(const p of parts){s=view=p.before;p.fx=clip(p.e,p.after);p.len=p.fx.len*1.2}});
+ return reels[k]={parts,len:GAP.before+parts.reduce((n,p)=>n+p.len+GAP.between,0)+GAP.after}
 }
 // Borrows the battle's drawing for the little board and puts everything back afterwards.
 function staged(fn){
@@ -3314,37 +3303,26 @@ function demoGround(){
  c.clip();c.drawImage(img.camp,0,0,900,H);c.drawImage(img.cliff,0,780,900,580);c.restore();
  c.save();c.beginPath();heart();c.lineWidth=2.6;c.strokeStyle='#f4d79ac0';c.stroke();c.clip();
  burrowWave();for(const [p,col,a] of demo.marks)mark(p,col,a,4);
- // each tile of a move is counted out, and turns gold as it is stepped on
- (demo.steps||[]).forEach((p,i)=>{
-  const [x,y]=P(p),on=i<demo.walked;c.save();c.beginPath();c.ellipse(x,y+3.5,17,14,0,0,7);c.fillStyle='#0009';c.fill();
-  c.beginPath();c.ellipse(x,y,17,14,0,0,7);c.fillStyle=on?'#e0a42c':'#1f7f98';c.fill();c.lineWidth=2;c.strokeStyle=on?'#ffe9ae':'#a5ecff';c.stroke();
-  c.beginPath();c.ellipse(x,y-1.5,13,9.5,0,3.5,5.9);c.lineWidth=2;c.strokeStyle='#ffffff55';c.stroke();c.translate(x,y+.5);c.scale(1,.86);type32(String(i+1),0,0,20,on?'#2b1805':'#f4fdff',24);c.restore()
- });
  for(const p of (demo.after||view).guard||[]){const [x,y]=P(p);for(const n of [-1,1]){line([[x-14,y+11*n],[x+14,y-11*n]],'#27140f',8);line([[x-14,y+11*n],[x+14,y-11*n]],'#ffeeaa',3)}}
  c.restore()
 }
 function littleBoard(k,dt,cx,cy,z){
- const list=reel(k),total=list.reduce((n,b)=>n+b.len,0),quiet=fast||quiet33;
- let at=quiet?dt%(list.length*2.6):dt%total,i=0,part,f=-1;
- if(quiet){i=Math.floor(at/2.6);part=list[i].parts.at(at%2.6>1.2?-1:0);f=at%2.6>1.2?1:-1}
- else{
-  while(at>=list[i].len)at-=list[i++].len;
-  at-=GAP.before;part=list[i].parts[0];
-  for(const p of list[i].parts){if(at<0)break;part=p;f=at/p.len;if(at<p.len)break;at-=p.len+.25;f=1}
- }
- const beat=list[i],running=f>=0&&f<1;
+ const {parts,len}=reel(k),quiet=fast||quiet33;
+ let at=dt%len-GAP.before,part=parts[0],f=-1;
+ // with motion turned down, just the start and the outcome
+ if(quiet){if(dt%4>1.6){part=parts.at(-1);f=1}}
+ else for(const p of parts){if(at<0)break;part=p;f=at/p.len;if(at<p.len)break;at-=p.len+GAP.between;f=1}
+ const running=f>=0&&f<1;
  staged(()=>{
   s=view=f>=1?part.after:part.before;
   if(running){
    fx=part.fx;fx.start=t-f*fx.len;
-   if(dt<total&&demo?.said!==part){demo.said=part;try{voiceAction(fx)}catch{}}
+   if(dt<len&&demo?.said!==part){demo.said=part;try{voiceAction(fx)}catch{}}
   }
-  demo.marks=[[s.u.find(u=>u.k===k).p,'#fff3cf',.12],...(f>=1&&part===beat.parts.at(-1)?[]:beat.tiles.map(p=>[p,beat.colour,.34]))];
-  demo.steps=part.e.route?.filter(p=>p!==part.before.u[part.e.id].p);demo.walked=!demo.steps?0:f>=1?demo.steps.length:f<=0?0:Math.floor(cl((f-.08)/.8)*demo.steps.length+.25);
+  demo.marks=f<1?part.tiles.map(p=>[p,part.foe?hot:gold,.34]):[];
   demo.after=running&&f>fx.hit?part.after:null;demo.on=true;
   c.save();[X,Y,Z]=[450,1030,z];c.translate(cx-450,cy-725);renderWorld();c.restore();demo.on=false
- });
- return i
+ })
 }
 let cardBack=null;
 function backdrop35(W,H0){
@@ -3387,16 +3365,14 @@ function characterCard(k,dt,count,foot){
  c.restore();
  // the little board, sized to the space between the name and the buttons
  const tabY=wide?H0*.75:H0-305,top=wide?150:titleY+208,z=Math.min(wide?2.3:1.88,(tabY-62-top)/358),cy=tabY-62-z*165;
- c.save();c.globalAlpha=beat(dt,.2,.5)||(quiet33||fast?1:0);
- const on=littleBoard(k,Math.max(0,dt-.45),right,cy,z);c.restore();
- const list=reel(k),n=list.length,gap=850/Math.max(3,n),bw=gap-20;
- list.forEach((b,i)=>{
-  const x=right+(i-(n-1)/2)*gap,hot=i===on,icon=b.name==='Greatsword'?'Sword':b.name,has=!!emblems[icon],col=hot?'#121b1c':cream;
-  block32(x-bw/2,tabY-44,bw,88,hot?'#ffc450':'#0c3440',hot?'#ffe9ae':'#3f6a72');
-  if(has)insignia(icon,x-bw/2+42,tabY,n>3?.68:.8,hot?'#3a2408':cream);
-  type32(b.name,x+(has?22:0),tabY+1,n>3?33:b.name.length>8?30:37,col,bw-(has?96:30))
- });
- block32(right-404,tabY+66,808,92,dark,edge);type32(list[on].line,right,tabY+113,40,cream,760);
+ // it pops up whole, figures and all
+ const rise2=quiet33||fast?1:beat(dt,.22,.45);if(rise2>0)littleBoard(k,Math.max(0,dt-.45),right,cy,z*(.7+.3*rise2+.05*Math.sin(rise2*Math.PI)));
+ // the ability, and who it is teamed with
+ const {name,ally,line:words}=DEMOS[k],icon=name==='Greatsword'?'Sword':name,has=!!emblems[icon],text=name+(ally?'  +  '+ally:'');
+ c.font=inkFont(46);const bw=Math.min(808,c.measureText(text).width+(has?170:110));
+ block32(right-bw/2,tabY-46,bw,94,'#ffc450','#ffe9ae');if(has)insignia(icon,right-bw/2+62,tabY+1,1,'#3a2408');
+ type32(text,right+(has?34:0),tabY+3,46,'#121b1c',bw-(has?130:60));
+ block32(right-404,tabY+66,808,92,dark,edge);type32(words,right,tabY+113,40,cream,760);
  if(count){c.save();c.translate(wide?80:W/2-404,120);c.rotate(-.045);block32(-14,-49,470,91,dark,edge);type32(count,21,-2,43,cream,400,'left');c.restore()}
  type32(foot,W/2,H0-(wide?100:87),34,cream,600);
  c.restore();return [W,H0,scale]
