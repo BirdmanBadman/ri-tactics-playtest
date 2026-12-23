@@ -133,6 +133,8 @@ names=['Maeve','Broc','Aoife','Rat','Blackbird','Gull','Caterpillar','Robin','Do
 life=[7,6,4,4,5,4,2,4,8,7,8],height=[85,82,89,68,89,77,57,78,83,87,80,86],DAMAGE=[0,0,0,2,3,2,1,2],
 skills=[['Sword','Rally'],['Claw','Dig'],['Arrow','Impact','Pin'],[],[],[],[],[],['Strike','Toss'],['Strike','Crosscut'],['Strike','Curl up']];
 const friend=k=>k<3||k>7;
+// The Blackbird is too big for Donncha to lift. He can still be pushed, dug under and hit.
+const tooBig=k=>k===4;
 const abc='ABCDEFGH',cells=Array.from({length:64},(_,i)=>abc[i%8]+(1+(i>>3))),
 xy=p=>[abc.indexOf(p[0]),+p[1]-1],step=(p,[a,b],n=1)=>{let [i,j]=xy(p);return abc[i+n*a]&&j+n*b>=0&&j+n*b<8?abc[i+n*a]+(j+n*b+1):null},
 dirs=[[1,0],[0,1],[-1,0],[0,-1]],adj=p=>dirs.map(d=>step(p,d)).filter(Boolean),
@@ -145,7 +147,7 @@ maxMove=3,FIELD=3;
 const hearth='D5',cartAt=b=>b.cart||'E6',edge=p=>/^[AH]|[18]$/.test(p);
 const objective=(b,p)=>p==='F5'?'Tent':p===cartAt(b)?'Cart':p===b.pot?'Stew':null;
 // The ropes over the edge, and the round in which each climber reaches the top.
-const ropes={H2:1,H4:1,B8:1},ARRIVE={8:2,9:3},climbing=(b,u)=>!!u.rest&&u.fresh&&b.round<(ARRIVE[u.k]||0);
+const ropes={H2:1,H3:1,B8:1},ARRIVE={8:2,9:3},climbing=(b,u)=>!!u.rest&&u.fresh&&b.round<(ARRIVE[u.k]||0);
 const solid=(b,p)=>p==='B3'||p==='C7'||p in ropes;
 const itemAt=(b,p)=>p===cartAt(b)?'Shove':p===b.pot?'Tip':null;
 const canUse=(b,id,p)=>!!itemAt(b,p)&&choices(b,id,itemAt(b,p)).includes(p);
@@ -154,7 +156,7 @@ function terrainValid(b){return cells.includes(cartAt(b))&&(b.pot==null||cells.i
 function spawn(s,k,p,d){s.u.push({id:s.u.length,k,p,d,hp:life[k],done:false,moved:false,pin:false})}
 function initial(){
  let s={round:1,hp:3,u:[],cool:0,queue:[],kills:0,saves:0,combos:0,cart:'E6',pot:'C2',slick:[],guard:[],swapped:false};
- for(let a of [[0,'C4'],[1,'D6'],[2,'G7'],[3,'E2',[0,1]],[4,'F4'],[5,'D4',[-1,0]],[8,'H2'],[9,'B8'],[10,'H4']])spawn(s,...a);
+ for(let a of [[0,'C4'],[1,'D6'],[2,'G7'],[3,'E2',[0,1]],[4,'F4'],[5,'D4',[-1,0]],[8,'H2'],[9,'B8'],[10,'H3']])spawn(s,...a);
  for(const u of s.u)if(u.k>7)u.rest=u.fresh=true;
  return s
 }
@@ -261,6 +263,7 @@ function choices(s,id,m,first){
  }
  const near=adj(a.p).filter(p=>{const v=at(s,p);return v&&!friend(v.k)});
  if(m==='Toss'){
+  const near=adj(a.p).filter(p=>{const v=at(s,p);return v&&!friend(v.k)&&!tooBig(v.k)});
   if(!first)return near;
   return near.includes(first)?(a.rallied?cells:adj(a.p)).filter(p=>dist(p,a.p)<=(a.rallied?5:1)&&(open(s,p)||spiky(s,p)&&(at(s,first).hp<=4||adj(p).some(q=>open(s,q)||q===first)))):[]
  }
@@ -343,7 +346,7 @@ function act(s,id,m,p,first){
 // How hard the raid pulls towards the camp (an ally in reach is worth 8), how many raiders may go for it
 // in one round, and how many can be on the board.
 const TUNE={camp:3,campers:1,cap:4};
-const waves={1:[[5,'D1']],2:[[7,'A5']],3:[[4,'A3'],[6,'H7']],4:[[7,'A7'],[5,'B1'],[6,'H1']]};
+const waves={1:[[5,'D1']],2:[[7,'A4']],3:[[4,'A3'],[6,'H7']],4:[[7,'A7'],[5,'B1'],[6,'H1']]};
 const lastWave=Math.max(...Object.keys(waves));
 const totalRaiders=foes(initial()).length+Object.values(waves).flat().length;
 const raidPlans=[waves];
@@ -403,8 +406,8 @@ function advance(s,travel){
   }
   // The guided second round needs the Blackbird back beside the tent.
   if(s.round===2&&e.id===4&&walk.G5?.length<3)choice={route:walk.G5,d:[-1,0]};
-  // And the Rat has eyes only for Maeve.
-  if(s.round===2&&e.id===3&&walk.E4?.length<3&&at(s,'C4')?.k===0)choice={route:walk.E4,d:[-1,0]};
+  // And the Rat comes for Broc, right where Donncha can reach him.
+  if(s.round===2&&e.id===3&&walk.F3?.length<3&&at(s,'F4')?.k===1)choice={route:walk.F3,d:[0,1]};
   const route=choice?.route.slice(0,2)||[];
   e.p=route.at(-1)||start;coalWalk(s,e,route);if(e.hp<=0)continue;e.d=choice?.d||null;e.ready=!!choice&&choice.route.length<=2;
   if(travel&&route.length)travel[e.id]=[start,...route];
@@ -437,7 +440,7 @@ function linkTip(b,id,m,q){
  if(a.done)return '';
  if(m==='Rally')return q?RALLIED[at(b,q)?.k]||'':'Move an ally two tiles and boost what they do next.';
  if(a.k===1&&m==='Dig'&&a.moved&&a.rallied)return 'Rallied! Broc can Dig after moving.';
- if(a.k===8&&m==='Toss')return q?'Pick where they land. Quills, fire, stew or a Crosscut all hurt.':a.rallied?'Rallied! Toss reaches 5 tiles.':'Pick a raider beside Donncha.';
+ if(a.k===8&&m==='Toss')return q?'Pick where they land. Quills, fire, stew or a Crosscut all hurt.':a.rallied?'Rallied! Toss reaches 5 tiles.':'Pick a raider beside Donncha. The Blackbird is too big.';
  if(a.k===2&&m==='Pin')return 'Pin stops one attack for a round.';
  if(a.k===2&&m==='Arrow'&&diagonalShots(b).length)return 'Rallied! A diagonal shot is lined up.';
  return ''
@@ -3027,7 +3030,7 @@ function impactReadout(text){
 // Fixed rematches begin after the tutorial. Previewing a layout never edits the board.
 const layouts=[['Original','Five waves of raiders. Six friends. One stewpot.']];
 const goals5=stoneYard?['Keep both beacons lit','Bring all five home','Force a crash or sweep recoil']:['Keep all three shields','Bring all three home','Pull off five combos'];
-const saveKey='ri-tactics.challenges.v1.'+(stoneYard?'postern':'camp3');
+const saveKey='ri-tactics.challenges.v1.'+(stoneYard?'postern':'camp4');
 let localScores=true,previousPanel='',lastMedals=[];
 const scores=(()=>{
  let entries=[];
@@ -3260,7 +3263,7 @@ raid=(id,d,to)=>b=>{const u=b.u[id],m=skillsFor(u),from=u.p;u.d=d;u.ready=true;c
 const DEMOS={
  0:{name:'Greatsword',line:'Hits for 2 and knocks a raider back',on:[[0,'H8'],[4,'G7']],
   acts:[[does(0,'Move','F7')],[does(0,'Sword','G7'),'G7']]},
- 1:{name:'Dig',line:'Pops up under a raider and throws him',on:[[1,'F8'],[3,'H6']],
+ 1:{name:'Dig',line:'Pops up under a raider and flips him over',on:[[1,'F8'],[3,'H6']],
   acts:[[does(0,'Dig','H7','H6'),'H6']]},
  // the rules know Aoife as unit 2
  2:{name:'Arrow',ally:'Maeve',line:'Maeve lines him up, Aoife shoots',on:[[4,'G6'],[0,'F8'],[2,'H8']],
@@ -3271,7 +3274,7 @@ const DEMOS={
   acts:[[walkTo(0,'G7')],[raid(0,[1,0]),'H7'],[walkTo(0,'G6','H6')]]},
  4:{name:'Cleave',line:'Hits everyone beside him for 3',on:[[4,'H6'],[0,'F7'],[1,'G8']],
   acts:[[walkTo(0,'H7','G7')],[raid(0,null,'F7'),'F7 G6 H7 G8']]},
- 8:{name:'Toss',ally:'Hedgehog',line:'Throws a raider onto the quills for 4',on:[[8,'F7'],[4,'G7'],[10,'H8',true]],
+ 8:{name:'Toss',ally:'Hedgehog',line:'Throws a raider onto the quills for 4',on:[[8,'F7'],[3,'G7'],[10,'H8',true]],
   acts:[[does(0,'Move','G8')],[does(0,'Toss','H8','G7'),'H8']]},
  9:{name:'Crosscut',ally:'Maeve',line:'He guards 2 tiles, Maeve shoves one in',on:[[9,'H8'],[4,'G7'],[0,'F7']],
   acts:[[does(0,'Move','H6')],[does(0,'Crosscut','H7'),'H7 H8'],[does(2,'Sword','G7'),'H7 H8']]},
@@ -3421,10 +3424,10 @@ const steps=[
 ['Walk to the ropes','Stand right beside Donncha.','tile','G2',650,805,1.75,{me:1,act:[1,'Move','G2']}],
 ['Swap them','Only three can fight at once.','Swap',null,655,805,1.8,{me:1}],
 ['Bring Donncha up','Broc heals there, out of reach.','tile','H2',655,805,1.8,{me:1,pre:[1,'Swap','H2'],act:[1,'Swap','H2']}],
-['Donncha’s turn','He can move and act right away.','tile','G4',600,800,1.9,{me:6,act:[6,'Move','G4']}],
-['Toss a raider','Anyone beside him can be thrown.','Toss',null,600,805,1.9,{me:6}],
-['Pick the Blackbird','He’s after the tent again.','tile','G5',600,810,1.9,{me:6,pre:[6,'Toss','G5']}],
-['Into the quills!','He’s curled up, guarding a rope.','tile','H4',610,810,1.9,{me:6,pre:[6,'Toss','G5'],arrow:['G5','H4'],act:[6,'Toss','H4','G5']}],
+['Donncha’s turn','He can move and act right away.','tile','G3',620,800,1.85,{me:6,act:[6,'Move','G3']}],
+['Toss a raider','He can throw anyone but the Blackbird.','Toss',null,625,805,1.85,{me:6}],
+['Pick the Rat','He’s aiming at our camp.','tile','F3',620,800,1.85,{me:6,pre:[6,'Toss','F3']}],
+['Into the quills!','He’s curled up, guarding a rope.','tile','H3',640,805,1.85,{me:6,pre:[6,'Toss','F3'],arrow:['F3','H3'],act:[6,'Toss','H3','F3']}],
 ['Now he’s cross','The hedgehog will fight. Swap him in at the ropes.','Got it',null,560,780,1.5,{me:8}]
 ];
 const G2=14,meta=()=>tut()?steps[lesson][7]:null;
@@ -3712,7 +3715,7 @@ function lower(){
  if(!busy&&!phase&&!guide&&!tut()&&peek!=null){
   const u=s.u[peek],o=evs.find(v=>v.id===peek);
   const hits=o?.hits.map(h=>h.steal?'the stew':h.flee?'the way out':h.n+'  −'+h.d+(h.obj?' shield':' HP')).join('   ·   ');
-  return inspect32(u,skillsFor(u),u.loot?hits?'He jumps next turn, and we lose a shield. Knock him over first.':'Running for the edge with our stew.':o?.skip||(hits?'Targets '+hits:'No target in range'))
+  return inspect32(u,skillsFor(u),u.loot?hits?'He jumps next turn, and we lose a shield. Knock him over first.':'Running for the edge with our stew.':o?.skip||(hits?'Targets '+hits:'No target in range')+(tooBig(u.k)?'   ·   Too big to toss':''))
  }
  let err=t-errorAt<1.2;
  if(guide){
@@ -3749,7 +3752,7 @@ function lower(){
  else if(peek!=null){let e=s.u[peek],ev=evs.find(v=>v.id===peek);text=e.k===7&&!ev.skip?'Rush · '+(ev.tiles.join(' + ')||'Blocked')+' · 2 HP per unit, even raiders. A camp hit costs 1 shield and stops him.':names[e.k]+' at '+e.p+' · '+e.hp+' HP · '+(ev.skip||'Targets '+ev.tiles.join(', '))}
  
 
- else if(!text)text=a.done?'Action spent. Choose another ally or end your turn.':mode==='Move'&&goal(s)||(!choicesList.length?'No targets in range. Try another ability.':first?mode==='Rally'?'Choose your ally’s new tile.':'Choose where the raider lands.':({Move:'Choose a blue tile. You can still act after moving.',Sword:'Hit for 2 and push one tile.',Dig:'Pop up under a foe within 4 tiles and push it for 1.',Claw:'Hit a raider beside you for 2.',Arrow:'Hit for 2 in a straight line.',Impact:'Deal 1 and push one tile.',Pin:'Stop one attack for a round.',Rally:'Move an ally up to 2 tiles.',Strike:'Hit a raider beside you for 2.',Toss:'Pick up a raider beside you and throw him.',Crosscut:'Guard two tiles. A raider pushed in loses 3 HP.','Curl up':'Half damage, and biters lose 2 HP.'})[mode]||'');
+ else if(!text)text=a.done?'Action spent. Choose another ally or end your turn.':mode==='Move'&&goal(s)||(!choicesList.length?mode==='Toss'&&foes(s).some(v=>tooBig(v.k)&&dist(v.p,a.p)===1)?'The Blackbird is too big to throw. Try Strike.':'No targets in range. Try another ability.':first?mode==='Rally'?'Choose your ally’s new tile.':'Choose where the raider lands.':({Move:'Choose a blue tile. You can still act after moving.',Sword:'Hit for 2 and push one tile.',Dig:'Pop up under a foe within 4 tiles and push it for 1.',Claw:'Hit a raider beside you for 2.',Arrow:'Hit for 2 in a straight line.',Impact:'Deal 1 and push one tile.',Pin:'Stop one attack for a round.',Rally:'Move an ally up to 2 tiles.',Strike:'Hit a raider beside you for 2.',Toss:'Pick up a raider beside you and throw him.',Crosscut:'Guard two tiles. A raider pushed in loses 3 HP.','Curl up':'Half damage, and biters lose 2 HP.'})[mode]||'');
  if(comboTips&&!busy&&!target&&peek==null&&!boardOnly&&!info)text=linkTip(s,sel,mode,first)||text;
  if(say&&(t>say.until||say.round!==s.round&&!phase))say=null;
  const plan=target&&!busy,who=peek!=null?s.u[peek]:a;if(plan)planStrip(view);
