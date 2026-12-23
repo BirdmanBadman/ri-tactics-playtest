@@ -2967,18 +2967,6 @@ function groundArrow36(a,b,col,lift,dash,thin){
  }else line(head,'#2b0f0c',6*k);
  line(head,'#ffe9c4',2.6*k);line(head,col,1,true);c.restore()
 }
-// A short clay label under a tile. Only where the board is big enough to have room for it.
-function tag36(p,str,col=AMBER){
- const [x,y]=P(p);
- // a health badge in the same spot matters more, and the amber tile already says it
- if(bright()&&gaugeQueue.some(g=>Math.abs(g.x-x)<74&&Math.abs(g.y-y-33)<21))return;
- c.save();c.font=inkFont(15);const w=c.measureText(str).width+20,k=Math.min(1,1.9/Z);
- // slide sideways if somebody is standing where the label would go
- const clash=d=>alive(s).filter(u=>!u.away&&!u.rest).some(u=>{const b=stander36(u.p);return b&&Math.abs(x+d-b[0])<w*k/2+b[1]-3&&y+22<b[3]&&y+44>b[2]});
- const slide=[0,-14,14,-28,28,-42,42].find(d=>!clash(d))??0;
- c.translate(x+slide,y+33);c.scale(k,k);
- box(-w/2,-11,w,22,7,col,'#33180a',2.6);tx(str,0,1,15,'#29140a');c.restore()
-}
 // Each board clears these, the marks fill them, and they are drawn with and after the figures.
 let stack36=[],over36=[];
 let plans36=0,thin36=false;
@@ -3000,7 +2988,7 @@ function skull36(x,y,k=1){
 }
 // One enemy's plan, whatever kind it is. `board` is the position being shown, `o` its order there.
 // Returns what to draw over the figures, and puts any ghost into the stack.
-function plan36(board,o,talk=false){
+function plan36(board,o){
  const stack=fx?[]:stack36,quiet=bright()&&!phase&&peek==null&&!focus35&&plans36++>0;
  const arrow=(a,b,col,lift)=>{if(fx)return;thin36=quiet;leap36(a,b,col,lift,false,o.id);thin36=false};
  const u=board.u[o.id];if(!u?.hp||o.skip||o.msg==='Cancelled'||!o.tiles?.length)return;
@@ -3012,7 +3000,7 @@ function plan36(board,o,talk=false){
   arrow(from,o.tiles[0],RED,20);
   if(o.land&&o.land!==from&&(free(board,o.land)||at(board,o.land)===u)){
    landing36(o.land);stack.push([P(o.land)[1]-1,()=>ghost36(u,o.land,o.tiles[0]),o.id]);
-   arrow(o.tiles[0],o.land,AMBER,8);if(talk&&!fx)over36.push(()=>tag36(o.land,'LANDS HERE'))
+   arrow(o.tiles[0],o.land,AMBER,8)
   }
   return
  }
