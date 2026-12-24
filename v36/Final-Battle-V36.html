@@ -2321,11 +2321,14 @@ function paintOrder35(i,n,name,detail,risky,lit,value){
  c.restore();targets.push({x,y,a:x,b:y,w:w-7,h:100,k:'card',v:value})
 }
 function top32(){
- const ward=typeof wardYard!=='undefined',label=stoneYard?'Fight to the Postern':ward?'The Outer Ward':'Midnight Ambush',step=tut()&&!phase;
+ const ward=typeof wardYard!=='undefined',label=stoneYard?'Fight to the Postern':typeof gateYard!=='undefined'?'The East Gate':ward?'The Outer Ward':'Midnight Ambush',step=tut()&&!phase;
  type32(label.toUpperCase(),34,56,35,'#fff2d6',stoneYard?376:330,'left');
  const x=stoneYard?424:378,w=192;
  clayStrip(x,20,w,71,'#a93228',6);type32(step?(lesson+1)+' / '+(stoneYard?guide:steps).length:'ROUND '+s.round,x+w/2-1,54,31,'#fff2d6',w-28);
- if(ward){
+ if(typeof gateYard!=='undefined'){
+  // how many are out
+  const n=party(s).filter(u=>u.away).length;clayStrip(588,20,166,71,n?'#2d7a4d':'#3b4247',6);type32('OUT '+n+'/4',670,54,31,n?'#f4ffe4':'#d5dedb',142)
+ }else if(ward){
   // whether Swan has a shot stored
   const on=s.shot;clayStrip(588,20,166,71,on?'#4d9c22':'#3b4247',6);c.save();c.globalAlpha=on?1:.45;disc(622,54,19,'#173d10');disc(622,54,14,on?'#a8f25a':'#6d7a72');disc(618,49,6,on?'#f7ffd2':'#94a29a');c.restore();type32(on?'SHOT':'EMPTY',697,54,29,on?'#f7ffd2':'#b9c4bf',98)
  }else if(!stoneYard)for(let i=0;i<3;i++){
@@ -2524,6 +2527,8 @@ function readOrder(o){
 }
 // A round opens on the whole camp, then the camera moves in on whoever is there.
 let opened=-9;
+// How far down the board can be tapped: to the top of the bottom panel, which sits lower on tall phones.
+const footTop36=v=>viewport&&!viewport.wide?(viewport.foot[1]+v*viewport.foot[2]-viewport.board[1])/viewport.board[2]:v;
 // Every tile the player could tap right now stays on the screen, and so does whatever a hint points at.
 function reach36(){
  const u=s.u[sel],h=typeof hint!=='undefined'&&hint?.base===s?hint:null,list=typeof choices==='function'&&!busy&&!modal&&u?.hp>0&&!u.done&&mode?choices(s,sel,mode,first)||[]:[];
@@ -2561,14 +2566,14 @@ function brightRecap(won){
  }
  c.save();c.translate(450,238+30*(1-rise));c.rotate(-.022);clayStrip(-370,-66,740,132,won?'#ffcf5c':'#9fb0bb',7);clayStrip(-358,-55,716,110,won?'#1f4aa8':'#5a2f2a',7);inkText(modal.toUpperCase()+(won?'!':''),0,2,72,640,won?'#ffe9b4':'#f0dccb');c.restore();
  if(won)standIn(up.filter(u=>u.k!==(yard?1:10)).slice(0,5).sort((a,b)=>(a.k===0)-(b.k===0)).reduce((o,u,i)=>i%2?[...o,u]:[u,...o],[]),738,244,up.length>5?160:176);
- else{c.save();c.globalAlpha=.94;standAt(450,700,true,2.1);figure(s.u[0])(450,712,330,236);c.restore()}
+ else{c.save();c.globalAlpha=.94;standAt(450,700,true,2.1);figure(typeof gateYard!=='undefined'?party(s).find(u=>u.hp<=0)||s.u[0]:s.u[0])(450,712,330,236);c.restore()}
  clayStrip(38,790,824,won?560:570,won?'#e0893a':'#7d8f9b',12);clayStrip(52,804,796,won?528:538,won?'#ffe3ac':'#e9e2d2',8);
  if(won){
-  (yard?['8 rounds','Everyone safe','Counter']:typeof wardYard!=='undefined'?['Everyone safe','Swan strong','Three at once']:['Shields','Everyone safe','5 combos']).forEach((l,i)=>{const k=beat(age,.25+i*.2,.5+i*.2),q=1+.25*Math.sin(k*Math.PI);c.save();c.translate(220+230*i,884);c.scale(q,q);c.translate(-220-230*i,-884);medalAt(220+230*i,884,lastMedals[i]&&k>0,l,earnedNow[i]&&k>=1);c.restore()});
+  (yard?['8 rounds','Everyone safe','Counter']:typeof gateYard!=='undefined'?['Nobody slipped','7 rounds','4 dropped']:typeof wardYard!=='undefined'?['Everyone safe','Swan strong','Three at once']:['Shields','Everyone safe','5 combos']).forEach((l,i)=>{const k=beat(age,.25+i*.2,.5+i*.2),q=1+.25*Math.sin(k*Math.PI);c.save();c.translate(220+230*i,884);c.scale(q,q);c.translate(-220-230*i,-884);medalAt(220+230*i,884,lastMedals[i]&&k>0,l,earnedNow[i]&&k>=1);c.restore()});
   type32(s.round+(s.round===1?' round   ·   ':' rounds   ·   ')+(personalBest?'New best!':'Best '+record.best),450,1081,36,'#8a4a1c',700)
  }else{
-  type32(typeof wardYard!=='undefined'?modal==='Maeve fell'?'Maeve fell in the outer ward':'Swan’s machine is finished':yard?modal==='Maeve fell'?'Maeve fell in the courtyard':'The patrol closed in':s.hp?'The last defender fell':'The camp lost its last shield',450,866,44,'#4a230f',720);
-  evenRows(typeof wardYard!=='undefined'?modal==='Maeve fell'?'Try fighting beside Swan, and pin whoever can reach her.':'Try stomping raiders off him, and rally him out of trouble.':yard?modal==='Maeve fell'?'Try moving Maeve out of the bite, or guard the landing with Crosscut.':'Try sliding the cart into the charge lane.':s.hp?'Try pinning a dangerous raider before you move anyone.':'Try shoving the cart out of the way, or pushing raiders off their targets.',690,33,3).forEach((v,i)=>type32(v,450,938+i*44,33,'#6d4a33',720));
+  type32(typeof gateYard!=='undefined'?modal.replace(' fell','')+(s.floor<1||s.slips?' fell with the ward':' fell at the east gate'):typeof wardYard!=='undefined'?modal==='Maeve fell'?'Maeve fell in the outer ward':'Swan’s machine is finished':yard?modal==='Maeve fell'?'Maeve fell in the courtyard':'The patrol closed in':s.hp?'The last defender fell':'The camp lost its last shield',450,866,44,'#4a230f',720);
+  evenRows(typeof gateYard!=='undefined'?s.slips?'Keep off the cracked row, and pull up anybody hanging on. Donncha can fling a friend a long way.':'Let Swan guard whoever is in trouble, and throw raiders over the edge.':typeof wardYard!=='undefined'?modal==='Maeve fell'?'Try fighting beside Swan, and pin whoever can reach her.':'Try stomping raiders off him, and rally him out of trouble.':yard?modal==='Maeve fell'?'Try moving Maeve out of the bite, or guard the landing with Crosscut.':'Try sliding the cart into the charge lane.':s.hp?'Try pinning a dangerous raider before you move anyone.':'Try shoving the cart out of the way, or pushing raiders off their targets.',690,33,3).forEach((v,i)=>type32(v,450,938+i*44,33,'#6d4a33',720));
   if(typeof wardYard!=='undefined')type32('They’ll hit softer next time.',450,1058,33,'#2f6b3a',700)
  }
  const link=won&&linkedGame(),key=(label,k,y,col,ink)=>{clayStrip(104,y,692,100,col,9);type32(label,450,y+48,44,ink,620);targets.push({x:104,y,a:104,b:y,w:692,h:108,k,v:null})};
@@ -2817,12 +2822,12 @@ function edge36(){
 }
 
 // --- big moves -----------------------------------------------------------------------------------------------------------
-const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!'};
+const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!',Wagon:'Flattened!',Wagon3:'Strike!',Masonry:'Heads up!',Void:'Over the edge!',Doomed:'Mind the gap!',Out:'Out!',Saved:'Got you!'};
 function stage36(e,links=[],count=0){
  if(fast||!e)return;
  const key=art[s.u[e.id]?.k],m=e.m,cut=e.counterId>=0,moment=cut?'Crosscut':m;
  if(m==='Move'&&key==='donncha'&&!s.u[e.id].tail)e.len*=1.25;
- const big=['Toss','Dig','Crosscut','Sword','Strike','Arrow','Impact','Pin','Beak Pull','Claw','Beam','Stomp','Tongue'].includes(moment)&&(e.contacts.marks.some(q=>!q.wall)||m==='Toss'||m==='Dig');
+ const big=['Toss','Dig','Crosscut','Sword','Strike','Arrow','Impact','Pin','Beak Pull','Claw','Beam','Stomp','Tongue','Hurl','Fling'].includes(moment)&&(e.contacts.marks.some(q=>!q.wall)||['Toss','Dig','Hurl','Fling'].includes(m));
  if(big&&!swift){e.full36=!seen36.has(moment+key)||e.contacts.marks.some(q=>q.dead);e.star36=true;seen36.add(moment+key)}
  if(m==='Toss'&&e.full36)e.len*=1.15;
  const name=[...links].reverse().find(q=>said36[q]);if(!name)return;
@@ -2848,6 +2853,8 @@ function star36(){
  let p,z=mixOf(1.4,near,beat(k,0,e.hit)),pull=8;
  if(e.m==='Land'){p=to;z=mixOf(1.25,1.9,beat(k,e.hit-.1,e.hit+.05));pull=12}
  else if(e.m==='Beam'){const l=e.lanes.map(P),q=[l.reduce((n,a)=>n+a[0],0)/l.length,l.reduce((n,a)=>n+a[1],0)/l.length];p=blend(from,q,.15+.5*beat(k,.2,e.hit+.05));z=mixOf(1.5,full?2:1.6,beat(k,0,.42))-.35*beat(k,e.hit-.04,e.hit+.1);pull=9}
+ else if(e.m==='Drop'){p=[to[0]+150,to[1]-30];z=1.1;pull=5}
+ else if(e.m==='Hurl'||e.m==='Fling'){const v=e.thing==='wagon'||e.thing==='wall'?mix(from,to,cl((k-.42)/(e.hit-.42))):sampleMotion(s.u[e.who]).p;p=blend(from,v,.25+.7*beat(k,.38,e.hit));p[1]-=60*(1-beat(k,.42,e.hit));z=mixOf(1.4,e.thing==='wagon'?1.5:full?1.85:1.55,beat(k,0,e.hit));pull=8}
  else if(e.m==='Stomp'||e.m==='Charge')p=from;
  else if(cut&&k>.5){p=P(e.counter);z=near+.15;pull=9}
  else if(e.m==='Toss'){const v=s.u[e.who],q=v?sampleMotion(v).p:to;p=blend(from,q,.35+.65*beat(k,0,.3));pull=11}
@@ -2865,7 +2872,7 @@ function lens36(q,dt){
 function thump36(){
  if(!fx||fast)return;const e=fx,hit=(at,amp)=>{const u=(t-e.start-at*e.len)/.26;if(u>0&&u<1)c.translate(amp*Math.sin(u*18)*(1-u)**2,amp*.8*Math.cos(u*16)*(1-u)**2)};
  if(stomps36(e))for(let j=0;j<e.route.length;j++)hit(e.m==='Rally'?.18+.77*(j+.6)/e.route.length:(j+.6)/e.route.length,3.4);
- if(e.m==='Dig')hit(.5,8);if(e.m==='Land')hit(e.hit,26);if(e.m==='Beam')hit(e.hit-.06,15);if(e.m==='Stomp')hit(e.hit,13);if(e.m==='Move'&&art[s.u[e.id].k]==='mech')hit(.84,7);
+ if(e.m==='Dig')hit(.5,8);if(e.m==='Hurl'&&!e.void)hit(e.hit,e.thing==='wagon'?17:7);if(e.m==='Land')hit(e.hit,26);if(e.m==='Beam')hit(e.hit-.06,15);if(e.m==='Stomp')hit(e.hit,13);if(e.m==='Move'&&art[s.u[e.id].k]==='mech')hit(.84,7);
  if(e.full36&&e.m==='Toss')hit(e.hit,9);
  if(e.full36&&e.counterId>=0)hit(.74,9)
 }
@@ -2909,8 +2916,11 @@ const wallStones={
 };
 let rubble36=[];
 function breaks36(e){
- const gone=wallsOf(s).filter(p=>!wallsOf(e.after).includes(p));
- return gone.map(p=>{
+ if(e.m==='Drop')return []; // the floor takes those
+ const lifted=e.thing==='wall'?e.first:null,gone=wallsOf(s).filter(p=>!wallsOf(e.after).includes(p)&&p!==lifted);
+ // a wall that is thrown breaks on whoever it lands on
+ const thrown=lifted&&at(s,e.to)?[(([x,y],[m,n],d)=>({p:e.to,id:at(s,e.to).id,at:e.hit,on:true,self:false,far:false,dx:(x-m)/d,dy:(y-n)/d}))(P(e.to),P(e.from),Math.max(1,Math.hypot(P(e.to)[0]-P(e.from)[0],P(e.to)[1]-P(e.from)[1])))]:[];
+ return thrown.concat(gone.map(p=>{
   const near=s.u.filter(u=>u.hp>0&&!u.away&&!u.rest&&e.after.u[u.id].hp<u.hp).map(u=>({u,b:e.after.u[u.id]}))
    .sort((a,b)=>dist(a.b.p,p)-dist(b.b.p,p))[0];
   const id=near&&dist(near.b.p,p)<=2?near.u.id:-1,on=id>=0&&near.b.p===p,self=id===e.id;
@@ -2918,7 +2928,7 @@ function breaks36(e){
   const at=on||self?e.hit:e.m==='Charge'?Math.max(e.hit,.84):Math.min(.88,e.hit+(far?.6:.17)*(1-e.hit));
   const [x,y]=P(p),from=id<0?P(e.from):on?P(e.from):P(near.b.p),n=Math.max(1,Math.hypot(x-from[0],y-from[1]));
   return {p,id,at,on,self,far,dx:(x-from[0])/n,dy:(y-from[1])/n}
- })
+ }))
 }
 function slam36(a,id,e,k){
  const w=e.walls?.find(w=>w.id===id);if(!w||w.on||w.self||e.m==='Charge'||fast||k<e.hit)return;
@@ -3463,7 +3473,7 @@ function boardPoint(x,y){
 }
 function onBoard(x,y){
  const [a,b]=boardPoint(x,y);
- return a>=0&&a<900&&b>=boardTop36()&&b<(tut()||phase?1380:target||guide?1196:1262)&&!modal
+ return a>=0&&a<900&&b>=boardTop36()&&b<footTop36(tut()||phase?1380:target||guide?1196:1262)&&!modal
 }
 // Store only settled positions. Undo survives a reload. Particle trails and
 // temporary targeting are discarded, so taps cannot confirm stale previews.
@@ -4150,7 +4160,7 @@ function input(a,b,forced){idle36=t;
  return
  }
  if(modal||guide)return;
- if(b<boardTop36()||b>(tut()?1380:1262)){wrong();return}
+ if(b<boardTop36()||b>footTop36(tut()?1380:1262)){wrong();return}
  let u=(a-450)/Z+X,v=(b-725)/Z+Y;
  let i=Math.round(((u-450)/55+(v-800)/46+7)/2),j=Math.round(((v-800)/46-(u-450)/55+7)/2);
  let p=i>=0&&i<8&&j>=0&&j<8?abc[i]+(j+1):null;
