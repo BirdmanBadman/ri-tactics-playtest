@@ -152,14 +152,16 @@ const relocate=(u,route)=>{if(u.tail)u.tail=route.at(-2)||u.p;u.p=route.at(-1)};
 const beside=u=>[...new Set(body(u).flatMap(adj))].filter(p=>!body(u).includes(p));
 // The ropes over the edge, and the round in which each climber reaches the top.
 const ropes={H2:1,H3:1,E8:1},ARRIVE={8:2,9:3},climbing=(b,u)=>!!u.rest&&u.fresh&&b.round<(ARRIVE[u.k]||0);
-const solid=(b,p)=>p==='B3'||p==='C7'||p in ropes;
+// Walls smash when a body hits them. The rope stakes hold.
+const solid=(b,p)=>!!b.rocks?.includes(p)||p in ropes;
+const breakWall=(b,p)=>{b.rocks=b.rocks.filter(q=>q!==p)};
 const itemAt=(b,p)=>p===cartAt(b)?'Shove':p===b.pot?'Tip':null;
 const canUse=(b,id,p)=>!!itemAt(b,p)&&choices(b,id,itemAt(b,p)).includes(p);
 const spiky=(b,p)=>{const u=at(b,p);return u?.k===10&&(u.rest||u.curl)?u:null};
 function terrainValid(b){return cells.includes(cartAt(b))&&(b.pot==null||cells.includes(b.pot))&&!at(b,cartAt(b))}
 function spawn(s,k,p,d){s.u.push({id:s.u.length,k,p,d,hp:life[k],done:false,moved:false,pin:false})}
 function initial(){
- let s={round:1,hp:3,u:[],cool:0,queue:[],kills:0,saves:0,combos:0,cart:'E6',pot:'C2',slick:[],guard:[],swapped:false};
+ let s={round:1,hp:3,u:[],cool:0,queue:[],kills:0,saves:0,combos:0,cart:'E6',pot:'C2',rocks:['B3','C7'],slick:[],guard:[],swapped:false};
  for(let a of [[0,'C4'],[1,'D6'],[2,'G7'],[3,'E2',[0,1]],[4,'F4'],[5,'D4',[-1,0]],[8,'H2'],[9,'E8'],[10,'H3']])spawn(s,...a);
  for(const u of s.u)if(u.k>7)u.rest=u.fresh=true;
  s.u[8].tail='H4';
@@ -275,7 +277,7 @@ function choices(s,id,m,first){
  if(m==='Toss'){
   const near=adj(a.p).filter(p=>{const v=at(s,p);return v&&!friend(v.k)&&!tooBig(v.k)});
   if(!first)return near;
-  return near.includes(first)?(a.rallied?cells:adj(a.p)).filter(p=>dist(p,a.p)<=(a.rallied?5:1)&&(open(s,p)||spiky(s,p)&&(at(s,first).hp<=4||bounce(s,at(s,p),at(s,first),p,a.p)))):[]
+  return near.includes(first)?(a.rallied?cells:adj(a.p)).filter(p=>dist(p,a.p)<=(a.rallied?5:1)&&(open(s,p)||s.rocks.includes(p)||spiky(s,p)&&(at(s,first).hp<=4||bounce(s,at(s,p),at(s,first),p,a.p)))):[]
  }
  if(m==='Crosscut')return adj(a.p).filter(p=>open(s,p));
  if(m==='Curl up')return [a.p];
@@ -307,7 +309,7 @@ function knock(s,v,d,ev,n=0){
  if(v.hp<=0)return;
  const to=step(v.p,d),h=to&&spiky(s,to),w=to&&at(s,to);
  if(h)return prick(s,v,h,ev);
- if(to&&solid(s,to)){hurt(s,v,1);ev.collision=true;ev.combo.push(to in ropes?'Ropes':'Rock');return}
+ if(to&&solid(s,to)){hurt(s,v,1);ev.collision=true;ev.combo.push(to in ropes?'Ropes':'Wall');if(!(to in ropes))breakWall(s,to);return}
  if(w){hurt(s,w,1);hurt(s,v,1);ev.bump=true;if(!friend(w.k))ev.combo.push('Collision');return}
  if(!open(s,to))return;
  v.p=to;settle(s,v,d,ev,n)
@@ -347,7 +349,7 @@ function act(s,id,m,p,first){
   if(h){
    const back=bounce(s,h,v,p,a.p);
    prick(s,v,h,ev);v.p=back||p
-  }else{v.p=p;settle(s,v,long?null:dir(a.p,p),ev)}
+  }else{if(s.rocks.includes(p)){breakWall(s,p);hurt(s,v,1);ev.collision=true;ev.combo.push('Wall')}v.p=p;settle(s,v,long?null:dir(a.p,p),ev)}
   if(long)ev.combo.unshift('Rally')
  }else{
   hurt(s,v,m==='Dig'||m==='Impact'?1:2);
@@ -454,7 +456,7 @@ function linkTip(b,id,m,q){
  if(a.done)return '';
  if(m==='Rally')return q?RALLIED[at(b,q)?.k]||'':'Move an ally two tiles and boost what they do next.';
  if(a.k===1&&m==='Dig'&&a.moved&&a.rallied)return 'Rallied! Broc can Dig after moving.';
- if(a.k===8&&m==='Toss')return q?'Pick where they land. Quills, fire, stew or a Crosscut all hurt.':a.rallied?'Rallied! Toss reaches 5 tiles.':'Pick a raider beside Donncha. The Blackbird is too big.';
+ if(a.k===8&&m==='Toss')return q?'Pick where they land. Walls, quills, fire, stew or Crosscut all hurt.':a.rallied?'Rallied! Toss reaches 5 tiles.':'Pick a raider beside Donncha. The Blackbird is too big.';
  if(a.k===2&&m==='Pin')return 'Pin stops one attack for a round.';
  if(a.k===2&&m==='Arrow'&&diagonalShots(b).length)return 'Rallied! A diagonal shot is lined up.';
  return ''
@@ -509,7 +511,7 @@ function idea(b){
  }
  if(!best||!best.combo.length)best=wakeIdea(b)||cutIdea(b,landings)||best;
  if(best&&!best.text){
-  const who=names[b.u[best.id].k],foe=names[best.foe]||'raider',into={Quills:'into the hedgehog',Campfire:'into the fire',Crosscut:'into Crosscut',Stew:'into the stew',Rock:'into the rock',Ropes:'into the rope stake',Collision:'into another raider'}[best.combo.find(c=>c!=='Rally')];
+  const who=names[b.u[best.id].k],foe=names[best.foe]||'raider',into={Quills:'into the hedgehog',Campfire:'into the fire',Crosscut:'into Crosscut',Stew:'into the stew',Wall:'into the wall',Ropes:'into the rope stake',Collision:'into another raider'}[best.combo.find(c=>c!=='Rally')];
   best.text=who+(best.go?' can move here, then ':' can ')+(best.m==='Shove'?best.combo.length?'roll the cart into a raider.':'shove the cart to safety.':best.m==='Tip'?'tip the stew over them.':best.m==='Pin'?'Pin the '+foe+'.':into?(best.m==='Toss'?'toss':'push')+' the '+foe+' '+into+'.':'use '+(best.m==='Sword'?'Greatsword':best.m)+' on the '+foe+'.')
  }
  return best
@@ -1140,8 +1142,8 @@ function drawCampItems(add){
   }
  }
  grey35(hearthLight);
- for(const p of ['B3','F5'])add(p,()=>placeMiniature(p));
- add('C7',()=>placeMiniature('C7','G2'));
+ add('F5',()=>placeMiniature('F5'));
+ for(const p of wallsOf(s)){if(fx&&!wallsOf(fx.after).includes(p)&&actionTime(fx)>=(fx.walls?.find(w=>w.p===p)?.at??fx.hit))continue;add(p,()=>{placeMiniature(p,p==='C7'?'G2':p);if(!fx&&view.rocks&&!view.rocks.includes(p))crack36(p)})}
  const objects=b=>[cartAt(b)];
  for(const [i,p] of objects(view).entries()){
   const key='E6',origin=objects(s)[i];
@@ -1195,6 +1197,7 @@ function contactTrack(e){
  }else if(s.hp>e.after.hp){
   for(const p of intent(s,actor))if(objective(s,p)&&objective(s,p)!=='Stew')record(-1,P(p),source,1,e.hit)
  }
+ for(const w of e.walls||[]){record(-1,P(w.p),w.id<0?source:P(e.after.u[w.id].p),5,w.at);marks.at(-1).wall=true}
  beats.sort((a,b)=>a.at-b.at);
  beats.forEach((g,i)=>{
   g.end=beats[i+1]?.at||1;
@@ -1229,7 +1232,7 @@ function kickBoard(){
 }
 function drawContact(e,k){
  for(const m of e.contacts.marks){
-  if(k<m.at)continue;
+  if(k<m.at||m.wall)continue;
   const end=e.counterId>=0&&m.at<.74?.74:1;
   if(k>=end)continue;
   const f=cl((k-m.at)/(end-m.at)),w=m.weight,[x,y]=m.p;
@@ -1286,7 +1289,7 @@ function clip(e,after){
   const contact=counterId>=0?.74:hit;
   event.len=Math.max(event.len,Math.min(2.45,.63/(1-contact))*paceFactor())
  }
- event.contacts=contactTrack(event);return event
+ event.walls=breaks36(event);event.contacts=contactTrack(event);return event
 }
 function follow(points,f){
  let r=cl(f)*(points.length-1),i=Math.min(points.length-2,Math.floor(r));
@@ -1493,6 +1496,7 @@ function sampleMotion(u){
    a.alpha=1-beat(f,.82,1);a.card=null;a.turn=0;
   }else if(a.hp<=0){a.alpha=1-beat(f,.64,.99);if(key!=='newt_mount')a.turn+=away*1.35*beat(f,.23,.87)}
  }
+ slam36(a,id,e,k);
  return a
 }
 // Rigid, jointed cutouts. The daylight, fire and silhouette layers use the same joints.
@@ -1646,9 +1650,9 @@ function accents(){
 const lensVelocity=[0,0,0];
 const brightBoard=true;
 let splashes=[],lastLensTime=-1,linger=null,handLens=false;
-function clearStage(){clearRecap();windprints.length=0;idleCache.clear();lensVelocity.fill(0);splashes=[];linger=null;handLens=false;lastLensTime=-1}
+function clearStage(){clearRecap();windprints.length=0;idleCache.clear();lensVelocity.fill(0);splashes=[];rubble36=[];linger=null;handLens=false;lastLensTime=-1}
 function takeLens(){lensVelocity.fill(0);handLens=true;linger=null;if(fx)fx.manual=true}
-function restoreStage(count){windprints.length=0;splashes.length=Math.min(count,splashes.length);linger=null}
+function restoreStage(count){windprints.length=0;splashes.length=Math.min(count,splashes.length);rubble36=[];linger=null}
 function framed(points,limit){
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
  const l=Math.min(...xs),r=Math.max(...xs),top=Math.min(...ys)-118,bottom=Math.max(...ys)+39;
@@ -1810,7 +1814,7 @@ function startShot(e){
  linger=null;handLens=false;
  e.manual=typeof fingers!=='undefined'&&fingers.size>0;
  if(fast)return;
- trailAction(e);
+ trailAction(e);bang36(e);
  for(const mark of e.contacts.marks){
   if(mark.id<0)continue;
   const seed=(splashes.length+1)*731+mark.id*59;
@@ -1920,6 +1924,7 @@ function burrowWave(){
 
 function paintStains(){
  if(fast)return;
+ crumble36(false);
  for(const sp of splashes){
   const age=t-sp.born;if(age<.15)continue;
   const [x,y]=sp.p;
@@ -1936,6 +1941,7 @@ function paintStains(){
 }
 function castDrops(){
  if(fast)return;
+ crumble36(true);
  for(let i=splashes.length-1;i>=0;i--){
   const sp=splashes[i],age=t-sp.born;if(age>.55)break;
   if(age<0)continue;
@@ -2789,7 +2795,7 @@ function brightRecap(won){
  clayStrip(38,790,824,won?560:570,won?'#e0893a':'#7d8f9b',12);clayStrip(52,804,796,won?528:538,won?'#ffe3ac':'#e9e2d2',8);
  if(won){
   (yard?['8 rounds','Everyone safe','Counter']:['Shields','Everyone safe','5 combos']).forEach((l,i)=>{const k=beat(age,.25+i*.2,.5+i*.2),q=1+.25*Math.sin(k*Math.PI);c.save();c.translate(220+230*i,884);c.scale(q,q);c.translate(-220-230*i,-884);medalAt(220+230*i,884,lastMedals[i]&&k>0,l,earnedNow[i]&&k>=1);c.restore()});
-  type32(s.round+' rounds   ·   '+(personalBest?'New best!':'Best '+record.best),450,1081,36,'#8a4a1c',700)
+  type32(s.round+(s.round===1?' round   ·   ':' rounds   ·   ')+(personalBest?'New best!':'Best '+record.best),450,1081,36,'#8a4a1c',700)
  }else{
   type32(yard?modal==='Maeve fell'?'Maeve fell in the courtyard':'The patrol closed in':s.hp?'The last defender fell':'The camp lost its last shield',450,866,44,'#4a230f',720);
   evenRows(yard?modal==='Maeve fell'?'Try moving Maeve out of the bite, or guard the landing with Crosscut.':'Try sliding the cart into the charge lane.':s.hp?'Try pinning a dangerous raider before you move anyone.':'Try shoving the cart out of the way, or pushing raiders off their targets.',690,33,3).forEach((v,i)=>type32(v,450,938+i*44,33,'#6d4a33',720))
@@ -2797,6 +2803,93 @@ function brightRecap(won){
  const link=won&&linkedGame(),key=(label,k,y,col,ink)=>{clayStrip(104,y,692,100,col,9);type32(label,450,y+48,44,ink,620);targets.push({x:104,y,a:104,b:y,w:692,h:108,k,v:null})};
  key(link?yard?'Continue the story':'Travel to Limerick':won?'Play again':'Try again',link?'Travel':'Again',1116,'#efa841','#29190c');
  key(link?'Play again':'Tutorial',link?'Again':yard?'Restart':'Restart tutorial',1228,'#254b63','#fff2d6')
+}
+// Walls that smash. The rules take a wall off the board when somebody is thrown or shoved into it (`breakWall`);
+// this file is what the player sees: the body hits the stones, they fly apart, and there is blood on them.
+//  wallsOf     the walls standing on a board (`rocks` in the Ambush, `stones` everywhere else)
+//  breaks36    which walls an action breaks, who hits them and when
+//  slam36      carries that body into the wall and back
+//  crumble36   the stones, dust and blood, on the ground or in the air
+const wallsOf=b=>b.rocks||b.stones||[];
+const wallRect={B3:[8,595,494,372,83,22],C7:[521,613,492,317,77,14]};
+const wallKind=p=>typeof stoneYard!=='undefined'&&!stoneYard&&p==='C7'?'C7':'B3';
+const wallStones={
+ B3:[[25,140,150,108],[140,90,138,114],[242,55,138,120],[352,14,125,122],[70,245,165,112],[230,178,112,122],[342,140,84,112],[415,108,70,102]],
+ C7:[[90,20,130,140],[210,20,140,140],[180,130,150,165],[320,130,155,160],[20,100,110,160]]
+};
+let rubble36=[];
+function breaks36(e){
+ const gone=wallsOf(s).filter(p=>!wallsOf(e.after).includes(p));
+ return gone.map(p=>{
+  const near=s.u.filter(u=>u.hp>0&&!u.away&&!u.rest&&e.after.u[u.id].hp<u.hp).map(u=>({u,b:e.after.u[u.id]}))
+   .sort((a,b)=>dist(a.b.p,p)-dist(b.b.p,p))[0];
+  const id=near&&dist(near.b.p,p)<=2?near.u.id:-1,on=id>=0&&near.b.p===p,self=id===e.id;
+  const far=id>=0&&!on&&!self&&near.b.p!==(e.m==='Toss'&&id===e.who?e.to:near.u.p);
+  const at=on||self?e.hit:e.m==='Charge'?Math.max(e.hit,.84):Math.min(.88,e.hit+(far?.6:.17)*(1-e.hit));
+  const [x,y]=P(p),from=id<0?P(e.from):on?P(e.from):P(near.b.p),n=Math.max(1,Math.hypot(x-from[0],y-from[1]));
+  return {p,id,at,on,self,far,dx:(x-from[0])/n,dy:(y-from[1])/n}
+ })
+}
+function slam36(a,id,e,k){
+ const w=e.walls?.find(w=>w.id===id);if(!w||w.on||w.self||e.m==='Charge'||fast||k<e.hit)return;
+ const end=P(e.after.u[id].p),begin=w.far?e.m==='Toss'&&id===e.who?P(e.to):P(s.u[id].p):end,hitAt=[end[0]+w.dx*29,end[1]+w.dy*29];
+ if(k<w.at){const f=((k-e.hit)/(w.at-e.hit))**1.5;a.p=mix(begin,hitAt,f);a.z=8*Math.sin(f*Math.PI);a.turn=(w.dx<0?-1:1)*.3*f}
+ else{const f=cl((k-w.at)/(1-w.at)),back=1-(1-cl((f-.14)/.6))**3;a.p=mix(hitAt,end,back);a.z=9*archAt(f,.14,.62);a.turn=(w.dx<0?-1:1)*(.3*(1-back)-.12*archAt(f,.1,.7));a.hit=Math.max(a.hit||0,1-beat(f,.05,.42))}
+}
+function bang36(e){
+ for(const w of e.walls||[]){
+  const [x,y]=P(w.p),born=e.start+e.len*w.at,kind=wallKind(w.p),[,,sw,sh,width,foot]=wallRect[kind],z=width/sw;
+  let seed=x*91+y*37+7;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const bits=wallStones[kind].map(([a,b,w1,h1],i)=>{
+   const ox=(a+w1/2)*z-width/2,h=foot<0?0:(sh-b-h1/2)*z,side=ox/width*2;
+   return {rect:[a,b,w1,h1],z,ox,h,vx:w.dx*(16+26*rand())+side*38+(rand()-.5)*22,vy:w.dy*(11+17*rand())+(rand()-.5)*22,up:16+30*rand(),spin:(rand()-.5)*5,time:.34+.2*rand(),red:i%3===0}
+  });
+  const chips=Array.from({length:26},()=>{const a=rand()*6.283,r=14+58*rand();return {x:Math.cos(a)*r+w.dx*22,y:Math.sin(a)*r*.6+w.dy*16,r:1.6+3.6*rand()**2,up:14+38*rand(),time:.26+.3*rand(),tone:Math.floor(rand()*3),red:rand()<.3}});
+  rubble36.push({x,y,born,kind,bits,chips,blood:w.id>=0});
+  if(w.id<0)continue;
+  // Far more blood than an ordinary hit: on the wall, under the body and sprayed past it.
+  const body=w.on?[x,y]:[x-w.dx*34,y-w.dy*34];
+  [[x-w.dx*13,y-w.dy*13,w.dx,w.dy,1],[body[0],body[1],-w.dx,-w.dy,.35],[x+w.dx*17,y+w.dy*12,w.dx,w.dy,.45]].forEach(([a,b,dx,dy,weight],i)=>
+   splashes.push(makeSplash({p:[a,b],dx,dy,weight},born+i*.03,Math.round(x*13+y*7)+i*977)))
+ }
+}
+const wallOver=6;
+function crumble36(air){
+ if(fast||!rubble36.length)return;
+ rubble36=rubble36.filter(r=>t-r.born<wallOver);
+ for(const r of rubble36){
+  const age=t-r.born;if(age<0)continue;
+  const fade=1-beat(age,wallOver-2.2,wallOver);
+  c.save();c.translate(r.x,r.y);
+  const [sx,sy]=wallRect[r.kind];
+  for(const q of r.chips){
+   const f=cl(age/q.time);if((f<1)!==air)continue;
+   const up=air?q.up*4*f*(1-f)+16*(1-f):0,tone=[['#5d534c','#a99b8d'],['#4b4541','#8a8079'],['#6b5a4a','#bda78e']][q.tone];
+   c.globalAlpha=fade;disc(q.x*f,q.y*f-up+1,q.r,r.blood&&q.red?'#5e0d14':tone[0]);disc(q.x*f-q.r*.2,q.y*f-up-q.r*.25,q.r*.66,r.blood&&q.red?'#b3202b':tone[1])
+  }
+  for(const q of [...r.bits].sort((a,b)=>a.vy-b.vy)){
+   const f=cl(age/q.time);if((f<1)!==air)continue;
+   const [a,b,w,h]=q.rect,ease=1-(1-f)**1.6,px=q.ox+q.vx*ease,py=q.vy*ease,up=q.h*(1-f*f)+q.up*4*f*(1-f),size=q.z*(1.16-.3*f),rw=w*size,rh=h*size;
+   c.globalAlpha=fade;shadow(c,px,py+2,rw*.55,rw*.24,.7*fade);
+   c.save();c.translate(px,py-up-rh*.38);c.rotate(q.spin*ease*.5);
+   c.beginPath();c.roundRect(-rw/2,-rh/2,rw,rh,Math.min(rw,rh)*.34);c.clip();
+   c.drawImage(img.miniatures,sx+a,sy+b,w,h,-rw/2,-rh/2,rw,rh);
+   if(r.blood&&q.red){c.globalAlpha=fade*.92;c.fillStyle='#a3141f';c.beginPath();c.ellipse(-rw*.16,-rh*.3,rw*.42,rh*.3,.25,0,7);c.fill();c.beginPath();c.ellipse(rw*.05,rh*.06,rw*.09,rh*.34,.1,0,7);c.fill();c.fillStyle='#ff8d7c88';c.beginPath();c.ellipse(-rw*.26,-rh*.36,rw*.13,rh*.06,.25,0,7);c.fill()}
+   c.restore()
+  }
+  if(air&&age<.62){
+   // the bang, then dust rolling out from under the stones
+   if(age<.13){const f=age/.13,p=[];for(let i=0;i<=18;i++){const a=i*Math.PI/9+.2,z=(24+34*f)*(i%2?.45:1);p.push([Math.cos(a)*z,Math.sin(a)*z*.8-24])}c.globalAlpha=1-f*f;line(p,'#fff3cf',1,true)}
+   for(let i=0;i<14;i++){const f=cl(age/(.45+.012*i)),a=i*2.4,z=(16+44*(1-(1-f)**2))*(i%2?1:.72);c.globalAlpha=.62*(1-f);disc(Math.cos(a)*z,Math.sin(a)*z*.45-7*f-4,(9+i%4*2)*(1-.45*f),i%3?'#cdb795':'#a8947a')}
+  }
+  c.restore()
+ }
+}
+// A wall about to be broken by the move being planned shows its cracks.
+function crack36(p){
+ const [x,y]=P(p);c.save();c.translate(x,y-24);
+ for(const [w,col] of [[4.6,'#fff0c8'],[2.4,'#4a0f0c']])for(const q of [[[-26,8],[-10,1],[-13,-8],[2,-4],[8,-15],[24,-13]],[[-10,1],[-4,13],[-9,20]],[[2,-4],[12,6],[10,15],[21,20]]])line(q,col,w);
+ c.restore()
 }
 // Shared targeting, preparation and tutorial presentation for battle scenes.
 function centerSelected(){
@@ -3842,7 +3935,7 @@ function describe(p){
  if(incomingUnit)return p+' · '+names[incomingUnit[0]]+' due next round. Block for 1 HP to delay it.';
 
  const blows=e.map(v=>names[s.u[v.id].k]).join(' and ');
- if(solid(s,p)&&!u&&!objective(s,p))return 'Rock. Push a foe into it for 1 extra damage.';
+ if(solid(s,p)&&!u&&!objective(s,p))return (p==='C7'?'Rock':'Wall')+'. Throw or push a raider into it. It smashes, and he takes 1 extra damage.';
  const what=objective(s,p)?objective(s,p)+'. Costs 1 shield if it is hit.':u?names[u.k]+' · '+u.hp+' HP.':'';
  return (what||(blows?'Danger.':'Open ground.'))+' '+(blows?blows+(e.length>1?' hit':' hits')+' this tile.':'No attack lands here.')
 }
