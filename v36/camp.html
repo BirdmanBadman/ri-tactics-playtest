@@ -2454,7 +2454,7 @@ function clayBanner({x,y,scale=1,accent,picture,heading,copy='',key,shake=-9}){
 let told=null,idle36=0;
 const tell=(u,heading,copy)=>{told={u,heading,copy}};
 // "Maeve" and "Move" make "Maeve’s Move".
-const owns36=(name,what)=>what?name+'’s '+what:name;
+const owns36=(name,what)=>what==='Rout'?'The Commander is down':what==='Cleave'&&typeof wardYard!=='undefined'?name+'’s Tail Sweep':what?name+'’s '+what:name;
 // Kinds above 7 only exist in the second Ambush (camp-rules.js).
 const pal=u=>stoneYard?u.k<5:u.k<3||u.k>7;
 const roomy36=()=>!!viewport&&!viewport.wide&&viewport.extra>=150;
@@ -2489,7 +2489,7 @@ function prompt36(copy){
  const left=waiting36();
  if(!left.length)return 'Everyone has acted. Tap End turn.';
  if(s.u[sel]?.done)return left.length===1?names[left[0].k]+' can still act. Tap Next.':left.length+' allies can still act. Tap Next.';
- return t-idle36>14?['Tap an enemy to see its attack.','Tap a rock, the cart or any tile to learn what it does.','Tap Next to try another ally.'][Math.floor((t-idle36-14)/5)%3]:copy
+ return t-idle36>14?['Tap an enemy to see its attack.',typeof wardYard!=='undefined'?'Tap a broken wall or any tile to learn what it does.':'Tap a rock, the cart or any tile to learn what it does.','Tap Next to try another ally.'][Math.floor((t-idle36-14)/5)%3]:copy
 }
 function type32(str,x,y,size,color,width,align='center'){
  c.save();c.font=inkFont(size);c.textAlign=align;c.textBaseline='middle';
@@ -2727,9 +2727,14 @@ function readOrder(o){
 }
 // A round opens on the whole camp, then the camera moves in on whoever is there.
 let opened=-9;
+// Every tile the player could tap right now stays on the screen, and so does whatever a hint points at.
+function reach36(){
+ const u=s.u[sel],h=typeof hint!=='undefined'&&hint?.base===s?hint:null,list=typeof choices==='function'&&!busy&&!modal&&u?.hp>0&&!u.done&&mode?choices(s,sel,mode,first)||[]:[];
+ return [...list,...(h?[h.go,h.first,h.p,h.q]:[])].filter(p=>typeof p==='string'&&/^[A-H][1-8]$/.test(p))
+}
 function closeUp(){
  if(t<opened+1.15)return [450,725,1];
- const yard=stoneYard,z=viewport?.wide?1.3:1.62,spots=[...alive(s).filter(u=>!u.rest&&!u.away).flatMap(body),...(yard?[s.cart,s.trough,s.brazier,...(s.entry||[]),...s.pending,...s.orders.flatMap(o=>[...(o.tiles||[]),o.land])]:typeof wardYard!=='undefined'?[]:[cartAt(s),'F5',s.pot]).filter(Boolean)].map(P);
+ const yard=stoneYard,z=viewport?.wide?1.3:1.62,spots=[...alive(s).filter(u=>!u.rest&&!u.away).flatMap(body),...(yard?[s.cart,s.trough,s.brazier,...(s.entry||[]),...s.pending,...s.orders.flatMap(o=>[...(o.tiles||[]),o.land])]:typeof wardYard!=='undefined'?arrivals(s).map(a=>a[1]):[cartAt(s),'F5',s.pot]).filter(Boolean),...reach36()].map(P);
  const xs=spots.map(p=>p[0]),ys=spots.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),a=Math.min(...ys)-95,b=Math.max(...ys)+45;
  // the part of the board left clear between the banner and the bottom panel
  const at=(k,v)=>viewport?.[k]&&!viewport.wide?(viewport[k][1]+v*viewport[k][2]-viewport.board[1])/viewport.board[2]:v;
@@ -2766,7 +2771,8 @@ function brightRecap(won){
   type32(s.round+(s.round===1?' round   ·   ':' rounds   ·   ')+(personalBest?'New best!':'Best '+record.best),450,1081,36,'#8a4a1c',700)
  }else{
   type32(typeof wardYard!=='undefined'?modal==='Maeve fell'?'Maeve fell in the outer ward':'Swan’s machine is finished':yard?modal==='Maeve fell'?'Maeve fell in the courtyard':'The patrol closed in':s.hp?'The last defender fell':'The camp lost its last shield',450,866,44,'#4a230f',720);
-  evenRows(typeof wardYard!=='undefined'?modal==='Maeve fell'?'Try fighting beside Swan, and pin whoever can reach her.':'Try stomping raiders off him, and charge while they are far away.':yard?modal==='Maeve fell'?'Try moving Maeve out of the bite, or guard the landing with Crosscut.':'Try sliding the cart into the charge lane.':s.hp?'Try pinning a dangerous raider before you move anyone.':'Try shoving the cart out of the way, or pushing raiders off their targets.',690,33,3).forEach((v,i)=>type32(v,450,938+i*44,33,'#6d4a33',720))
+  evenRows(typeof wardYard!=='undefined'?modal==='Maeve fell'?'Try fighting beside Swan, and pin whoever can reach her.':'Try stomping raiders off him, and rally him out of trouble.':yard?modal==='Maeve fell'?'Try moving Maeve out of the bite, or guard the landing with Crosscut.':'Try sliding the cart into the charge lane.':s.hp?'Try pinning a dangerous raider before you move anyone.':'Try shoving the cart out of the way, or pushing raiders off their targets.',690,33,3).forEach((v,i)=>type32(v,450,938+i*44,33,'#6d4a33',720));
+  if(typeof wardYard!=='undefined')type32('They’ll hit softer next time.',450,1058,33,'#2f6b3a',700)
  }
  const link=won&&linkedGame(),key=(label,k,y,col,ink)=>{clayStrip(104,y,692,100,col,9);type32(label,450,y+48,44,ink,620);targets.push({x:104,y,a:104,b:y,w:692,h:108,k,v:null})};
  key(link?yard||typeof wardYard!=='undefined'?'Continue the story':'Travel to Limerick':won?'Play again':'Try again',link?'Travel':'Again',1116,'#efa841','#29190c');
@@ -3014,7 +3020,7 @@ function edge36(){
 }
 
 // --- big moves -----------------------------------------------------------------------------------------------------------
-const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!'};
+const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!'};
 function stage36(e,links=[],count=0){
  if(fast||!e)return;
  const key=art[s.u[e.id]?.k],m=e.m,cut=e.counterId>=0,moment=cut?'Crosscut':m;
