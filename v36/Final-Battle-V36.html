@@ -939,7 +939,7 @@ function climberDrop(u){
 const hogPoses=[[82,52,451,458,113,109],[724,78,448,434,112,106]];
 function hogArt(u,x,y,{curled=false,z=0,turn=0,alpha=1,hit=0}={}){
  const [hx,hy]=P(u.p),[tx0,ty]=P(u.tail||u.p),flip=hx<tx0?-1:1,breath=fast?0:.8*Math.sin(t*3+u.id);
- c.save();c.globalAlpha=alpha;if(z<4&&true)standAt(x,y+4,true,1.5);else for(const i of [-1,1])shadow(c,x+i*(hx-tx0)/2,y+i*(hy-ty)/2+3,39,13,.83);
+ c.save();c.globalAlpha=alpha;if(z<4&&true)slabAt(x,y,(hx-tx0)/2,(hy-ty)/2,true);else for(const i of [-1,1])shadow(c,x+i*(hx-tx0)/2,y+i*(hy-ty)/2+3,39,13,.83);
  const [sx,sy,sw,sh,w,h]=hogPoses[+(hy<ty)],ball=img.curl_0,round=116*ball.height/ball.width,paint=()=>curled?c.drawImage(ball,-58,24-round-breath,116,round+breath):c.drawImage(img.spines,sx,sy,sw,sh,-w/2,-h+29-breath,w,h);
  c.translate(x,y-z);c.rotate(turn);c.scale(flip,1);
  if(curled)drawCutout(cutout('ball',ball),-58,24-round-breath,116,round+breath);else drawCutout(cutout('hog'+sx,img.spines,sx,sy,sw,sh),-w/2,-h+29-breath,w,h);
@@ -2466,6 +2466,22 @@ function standAt(x,y,ours,k=1){
  }
  c.drawImage(d,x-55*k,y-34*k,110*k,75*k)
 }
+// The hedgehog and the salamander fill two tiles, so they stand on a slab that covers both.
+// (dx,dy) runs from the middle of the pair to the head's tile.
+const slabs=new Map;
+function slabAt(x,y,dx,dy,ours){
+ const sx=dx<0?-1:1,sy=dy<0?-1:1,id=(sx*sy>0?'a':'b')+ours;let d=slabs.get(id);
+ if(!d){
+  d=document.createElement('canvas');d.width=800;d.height=700;const g=d.getContext('2d',{willReadFrequently:true}),keep=c;c=g;c.scale(4,4);c.translate(100,82);
+  const [hi,lo,rim,side]=ours?['#2f5fc4','#16357f','#ffc93c','#8a5a10']:['#cf4a35','#7c1d14','#f0a48c','#2a0d0a'],k=sx*sy>0?1:-1,a=[W/2,k*D/2],b=[W/2,-k*D/2];
+  const shape=(drop,inset,r)=>{const u=2-inset*2/W,v=1-inset*2/W,q=[[u,v],[u,-v],[-u,-v],[-u,v]].map(([m,n])=>[a[0]*m+b[0]*n,a[1]*m+b[1]*n+drop]);c.beginPath();c.moveTo((q[0][0]+q[3][0])/2,(q[0][1]+q[3][1])/2);for(let i=0;i<4;i++)c.arcTo(...q[i],...q[(i+1)%4],r);c.closePath()};
+  c.save();c.shadowColor='#14080499';c.shadowBlur=30;c.shadowOffsetX=12;c.shadowOffsetY=26;c.fillStyle=side;shape(6,6,9);c.fill();c.restore();
+  c.fillStyle=side;for(let n=6;n>1;n--){shape(n,6,9);c.fill()}
+  c.fillStyle=rim;shape(0,6,9);c.fill();const q=c.createLinearGradient(-W,-D,W,D);q.addColorStop(0,hi);q.addColorStop(1,lo);c.fillStyle=q;shape(0,10,7);c.fill();
+  c.lineWidth=1.2;c.strokeStyle='#ffffff30';shape(.8,11.4,6);c.stroke();c=keep;slabs.set(id,d)
+ }
+ c.drawImage(d,x-100,y-82,200,175)
+}
 // A cut-out line round a figure, warm on the fire side and cool on the other. Each picture is baked once.
 const cutouts=new Map;
 function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
@@ -3461,17 +3477,32 @@ function calm36(p){
  return p&&fx&&(p===fx.to||p===fx.first)?1:1-.74*calmed36
 }
 function rim36(x,y,inset,color,width){tile(c,x,y,inset);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
-function strike36(p){
- const [x,y]=P(p),k=fast?.4:(t*.62)%1;
+// Red tiles side by side read as one shape: the outline and the teeth follow its outer edge, not every tile in it.
+let dangerShape36=[];
+const dangerJoins36=p=>{const [x,y]=P(p),on={};for(const q of dangerShape36){if(q===p)continue;const [m,n]=P(q),dx=m-x,dy=n-y;if(Math.abs(Math.abs(dx)-W)<3&&Math.abs(Math.abs(dy)-D)<3)on[(dy<0?'t':'b')+(dx<0?'l':'r')]=true;
+ else if(Math.abs(dy)<3&&Math.abs(Math.abs(dx)-2*W)<3)on[dx<0?'l':'r']=true;else if(Math.abs(dx)<3&&Math.abs(Math.abs(dy)-2*D)<3)on[dy<0?'t':'b']=true}return on};
+function outline36(x,y,inset,color,width,on){
+ // each corner slides along to the neighbour when that side is shared
+ const w=W-inset,h=D-inset,T=[x,y-h],R=[x+w,y],B=[x,y+h],L=[x-w,y];
+ c.save();c.lineCap='round';c.lineJoin='round';c.strokeStyle=color;c.lineWidth=width;c.beginPath();
+ const reach=(a,b,start,end)=>{const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy),e=inset/2/n+.004;c.moveTo(a[0]-dx*(start?e+inset/n*.7:0),a[1]-dy*(start?e+inset/n*.7:0));c.lineTo(b[0]+dx*(end?e+inset/n*.7:0),b[1]+dy*(end?e+inset/n*.7:0))};
+ if(!on.tr)reach(T,R,on.tl,on.br);if(!on.br)reach(R,B,on.tr,on.bl);if(!on.bl)reach(B,L,on.br,on.tl);if(!on.tl)reach(L,T,on.bl,on.tr);
+ c.stroke();c.restore()
+}
+function strike36(p,together,all){
+ const kin=Array.isArray(all)?all:together;if(typeof kin==='object'&&kin)dangerShape36=[...kin];else if(!dangerShape36.includes(p))dangerShape36=[p];
+ const on=dangerJoins36(p),[x,y]=P(p),k=fast?.4:(t*.62)%1;
  const calm=calm36(p);c.save();c.globalAlpha=calm;tile(c,x,y,1);
  const g=c.createRadialGradient(x,y,3,x,y,56);g.addColorStop(0,'#ff7a4a9c');g.addColorStop(.55,'#ec3420b8');g.addColorStop(1,'#a3120ee6');
  c.fillStyle=g;c.fill();c.save();c.clip();
  // the danger closes in on the middle of the tile
  c.translate(x,y);c.scale(1-.72*k,1-.72*k);c.translate(-x,-y);c.globalAlpha=calm*.75*Math.sin(k*Math.PI);rim36(x,y,3,'#ffd9a8',5);c.restore();
- rim36(x,y,2,'#430b0a',6);rim36(x,y,4,'#ffcf9c',2.6);
- // teeth at the four corners stay in view around whoever stands here
+ if(on.tr||on.br||on.bl||on.tl){c.save();c.globalAlpha=calm*.5;rim36(x,y,1,'#6b1510',1.6);c.restore()}
+ outline36(x,y,2,'#430b0a',6,on);outline36(x,y,4,'#ffcf9c',2.6,on);
+ // teeth at the outer corners stay in view around whoever stands here
  const bite=fast?0:1.6*Math.sin(t*4);
- for(const [a,b] of [[0,-1],[1,0],[0,1],[-1,0]]){
+ for(const [a,b,m,n,point] of [[0,-1,'tl','tr','t'],[1,0,'tr','br','r'],[0,1,'br','bl','b'],[-1,0,'bl','tl','l']]){
+  if(on[m]||on[n]||on[point])continue; // shared with a red tile beside it, or touching one at the point
   const f=.9-bite*.012,tip=[x+a*55*(f-.27),y+b*46*(f-.27)],base=[x+a*55*f,y+b*46*f],w=a?7:9;
   const pts=[[base[0]-b*w,base[1]-a*w],[base[0]+b*w,base[1]+a*w],tip,[base[0]-b*w,base[1]-a*w]];
   line(pts,'#3b0908',5);line(pts,'#ffe6bd',1,true)
@@ -3556,7 +3587,7 @@ function plan36(board,o){
  const u=board.u[o.id];if(!u?.hp||o.skip||o.msg==='Cancelled'||!o.tiles?.length)return;
  const kind=stoneYard?o.kind:(typeof wardYard!=='undefined'?{3:'Thrust',4:'Cleave'}:{3:'Shot',4:'Cleave',7:'Rush'})[u.k]||'Bite',last=o.tiles.at(-1);
  if(['Advance','Clash','Stunned'].includes(kind))return;
- for(const p of o.tiles)strike36(p);
+ for(const p of o.tiles)strike36(p,o.tiles);
  const from=u.p;
  if(kind==='Pounce'){
   arrow(from,o.tiles[0],RED,20);
@@ -4413,7 +4444,7 @@ function renderWorld(){
  if(view!==s&&!fx)for(const p of view.slick)if(!s.slick.includes(p))mark(p,'#ff9d4d',.4,3);
  if(view!==s&&!fx&&mode==='Shove')path(cartAt(s),foes(s).find(u=>view.u[u.id].hp<u.hp)?.p||cartAt(view),gold);
  const planned=tour32||phase?.past?[]:emission(),struck=new Set(planned.flatMap(e=>e.tiles));
- for(let p of threats.keys())if(!struck.has(p))strike36(p);
+ for(let p of threats.keys())if(!struck.has(p))strike36(p,threats.keys());
  for(const e of planned){
   if(view.u[e.id].k===3)for(const p of e.path)if(!e.tiles.includes(p))mark(p,hot,.2,2);
   plan36(view,e);

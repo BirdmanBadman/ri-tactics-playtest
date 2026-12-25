@@ -592,7 +592,7 @@ function board(a,f,cx,cy,clock){
 // ---- Training
 function drawTraining(){
  heading('Training','Learn a move, or put it to the test');const y=190,h=(barY()-y-40)/2-14;
- for(const [i,[k,name,copy,pics,col]] of [['yard','The Yard','Short lessons for every move in the game, one friend at a time. Nobody gets hurt.',['pig','maeve','rooster'],'#2b5c6b'],['puzzles','Puzzles','One turn, one answer. Work out how to win before the raiders move.',['heron','hedgehog','puffin'],'#6a3a63']].entries()){const Y=y+i*(h+24);clayStrip(32,Y,836,h,col,8);clayStrip(46,Y+14,808,h-190,'#0b242c',5);
+ for(const [i,[k,name,copy,pics,col]] of [['yard','The Yard','Seven short stages. Each teaches a few moves, then sets a puzzle that uses them.',['pig','maeve','rooster'],'#2b5c6b'],['puzzles','Puzzles','Know the moves already? Go straight to all six puzzles. One turn, one answer.',['heron','hedgehog','puffin'],'#6a3a63']].entries()){const Y=y+i*(h+24);clayStrip(32,Y,836,h,col,8);clayStrip(46,Y+14,808,h-190,'#0b242c',5);
   const ph=Math.min(330,h-250);c.save();c.beginPath();c.roundRect(50,Y+18,800,h-200,24);c.clip();const g=c.createRadialGradient(450,Y+h*.35,20,450,Y+h*.35,430);g.addColorStop(0,'#ffb45a88');g.addColorStop(1,'#ffb45a00');c.fillStyle=g;c.fillRect(40,Y,820,h);pics.forEach((p,n)=>{const x=210+n*240,by=Y+h-206+(n===1?4:-10);shadow(c,x,by,110,22,.7);draw(still(p),x,by,ph*(p==='hedgehog'?.8:p==='maeve'?.9:1),{id:p,face:n===2?-1:1})});c.restore();
   inkText(name.toUpperCase(),60+(c.font='400 62px "Lilita One"',c.measureText(name.toUpperCase()).width/2),Y+h-138,62,420,'#ffe9b4');para(copy,60,Y+h-86,520,30,'#fff2d6');btn(620,Y+h-150,224,116,'Open','yard',k,{lit:true,size:44})}
 }
