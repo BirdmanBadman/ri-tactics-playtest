@@ -2270,7 +2270,7 @@ function figure(u){
 }
 function accentOf(u){
  if(u.natterjack||!pal(u))return '#d9583f';
- return (stoneYard?['#ffda88','#ffd069','#ffad78','#98eaff','#91e6ff']:{0:'#ffda88',1:'#ffad78',2:'#98eaff',8:'#ffa394',9:'#8fd2ff',10:'#ffd069',12:'#b8e07a'})[u.k]
+ return (stoneYard?['#ffda88','#ffd069','#ffad78','#98eaff','#91e6ff']:{0:'#ffda88',1:'#ffad78',2:'#98eaff',8:'#ffa394',9:'#8fd2ff',10:'#ffd069',12:'#b8e07a',13:'#c9dc8a',14:'#ff9a7a'})[u.k]
 }
 function banner36(){
  if(busy||phase||modal)idle36=t;
@@ -2629,7 +2629,7 @@ function form36(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  made.push(dark);forms36.set(id,made);return made
 }
 // The light comes from the fire, so a figure that turns round is lit on its other side.
-const fireSide36=x=>(stoneYard?(x<460?311:613):501)-x;
+const fireSide36=x=>(stoneYard?(x<460?311:613):typeof gateYard!=='undefined'?760:501)-x;
 function shade36(form,x,y,w,h,from,left,opacity){
  const f=cl(.5+fireSide36(from)/160),k=left?1-f:f;
  c.save();c.globalCompositeOperation='source-over';
@@ -2822,7 +2822,7 @@ function edge36(){
 }
 
 // --- big moves -----------------------------------------------------------------------------------------------------------
-const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!',Wagon:'Flattened!',Wagon3:'Strike!',Masonry:'Heads up!',Void:'Over the edge!',Doomed:'Mind the gap!',Out:'Out!',Saved:'Got you!'};
+const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!',Wagon:'Flattened!',Wagon3:'Strike!','Wall throw':'Heads up!','Over the edge':'Over the edge!','On the cracks':'Mind the gap!',Out:'Out!',Saved:'Got you!'};
 function stage36(e,links=[],count=0){
  if(fast||!e)return;
  const key=art[s.u[e.id]?.k],m=e.m,cut=e.counterId>=0,moment=cut?'Crosscut':m;
