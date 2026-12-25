@@ -395,7 +395,13 @@ function flameAt(x,y,w,h,n=1){
  }c.restore()
 }
 function embersAt(x,y,w,rise,n=9){if(fast)return;c.save();c.globalCompositeOperation='screen';for(let i=0;i<n;i++){const f=(t*(.13+.05*rnd(i+x))+rnd(i*3.7+x))%1;c.globalAlpha=.9*(1-f)*Math.min(1,f*8);c.fillStyle=i%3?'#ffb35a':'#ff7a2c';const r=(1.7*(1-f)+.5)*(rise/200);c.beginPath();c.arc(x+(rnd(i)-.5)*w+rise*.14*f*Math.sin(f*7+i),y-rise*f,r,0,TAU);c.fill()}c.restore()}
-function softBlob(x,y,r,col,a){const was=c.globalAlpha;c.globalAlpha=a;const g=c.createRadialGradient(x,y,r*.06,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.globalAlpha=was}
+// Soft round puffs and glows: one small picture for each colour, stretched to size. Making a fresh gradient for every puff was slow on phones.
+const blobs=new Map;
+function softBlob(x,y,r,col,a){
+ if(a<=.002||r<=0)return;let d=blobs.get(col);
+ if(!d){d=canvas2(96,96);const g=d.getContext('2d'),q=g.createRadialGradient(48,48,48*.06,48,48,48);q.addColorStop(0,col);q.addColorStop(1,col+'00');g.fillStyle=q;g.fillRect(0,0,96,96);blobs.set(col,d);if(blobs.size>40)blobs.delete(blobs.keys().next().value)}
+ const was=c.globalAlpha;c.globalAlpha=Math.min(1,a);c.drawImage(d,x-r,y-r,2*r,2*r);c.globalAlpha=was
+}
 function smokeAt(x,y,n,s,rise,col='#2a2024',a=.26){if(fast)return;c.save();for(let i=0;i<n;i++){const f=(t*.045+i/n)%1;softBlob(x+rise*.22*f*f+s*.35*Math.sin(f*9+i),y-rise*f,s*(.4+1.3*f),col,a*Math.sin(Math.PI*Math.min(1,f*1.25))*(1-f*.4))}c.restore()}
 function lightPass(p){
  const flash=lightning();c.save();c.globalCompositeOperation='screen';
