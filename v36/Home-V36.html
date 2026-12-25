@@ -534,10 +534,10 @@ function tabBar(){const y=barY(),peek=peeking(),list=peek?TABS.filter(q=>['party
 function heading(copy,sub){inkText(copy.toUpperCase(),450,74,70,800,'#ffe9b4');if(sub)type32(sub,450,136,32,'#e2cfa4',800)}
 // ---- Play
 function drawPlay(){
- const s=saved(),begun=s.at>0||s.far>0;type32('CHAPTER ONE',450,uh*.052,34,'#ffe0a0',600);inkText('RÍ TACTICS',450,uh*.052+92,148,850,'#ffe9b4');
+ const s=saved(),begun=s.at>0||s.far>0,over=!!s.flags?.chapter_one&&s.at===17;type32('CHAPTER ONE',450,uh*.052,34,'#ffe0a0',600);inkText('RÍ TACTICS',450,uh*.052+92,148,850,'#ffe9b4');
  const y=barY()-(begun?338:210);
- if(begun){clayStrip(70,y-14,760,104,'#0b242c',5);type32('Scene '+(s.at+1)+' of 18',104,y+18,28,'#9fc3c6',360,'left');type32(SCENES[s.at],104,y+54,35,'#fff2d6',690,'left');c.fillStyle='#ffffff1c';c.beginPath();c.roundRect(500,y+12,296,13,7);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.roundRect(500,y+12,Math.max(16,296*(s.at+1)/18),13,7);c.fill()}
- btn(70,y+(begun?104:20),760,136,begun?'Continue':'Begin the story','go',0,{lit:true,size:54});if(begun)btn(250,y+250,400,80,'Start again','restart',0,{size:32})
+ if(begun){clayStrip(70,y-14,760,104,'#0b242c',5);type32(over?'Complete':'Scene '+(s.at+1)+' of 18',104,y+18,28,over?'#8fe08a':'#9fc3c6',360,'left');type32(over?'Chapter One':SCENES[s.at],104,y+54,35,'#fff2d6',690,'left');c.fillStyle='#ffffff1c';c.beginPath();c.roundRect(500,y+12,296,13,7);c.fill();c.fillStyle='#ffc93c';c.beginPath();c.roundRect(500,y+12,Math.max(16,296*(s.at+1)/18),13,7);c.fill()}
+ btn(70,y+(begun?104:20),760,136,over?'Your company':begun?'Continue':'Begin the story','go',0,{lit:true,size:54});if(begun)btn(250,y+250,400,80,'Start again','restart',0,{size:32})
 }
 // ---- Scenes
 function drawScenes(){

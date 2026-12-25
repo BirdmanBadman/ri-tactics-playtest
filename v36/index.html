@@ -103,16 +103,17 @@ addEventListener('message',e=>{
   if(d.school==='home')return home('training')
  }
  if(menu&&e.source===menu.contentWindow&&e.data?.school==='play'){
-  return launch(save.beat_index)
+  return save.flags?.chapter_one&&save.beat_index===17?finale():launch(save.beat_index)
  }
  if(menu&&e.source===menu.contentWindow&&e.data?.school==='back')return launch(AFTER[0]);
  if(menu||e.source!==frame.contentWindow)return;
- const kept=e.data?.prefs;if(['home','party','next'].includes(e.data?.school)&&Array.isArray(kept)&&kept.length>=4){window.battlePrefs=[...kept.slice(0,4),window.battlePrefs[4]!==false];keepPrefs()}
+ const kept=e.data?.prefs;if(['home','party','next','finale'].includes(e.data?.school)&&Array.isArray(kept)&&kept.length>=4){window.battlePrefs=[...kept.slice(0,4),window.battlePrefs[4]!==false];keepPrefs()}
  if(e.data?.school==='home')return home();
+ if(e.data?.school==='finale')return finale();
  if(e.data?.school==='pause')return pauseScene();
  if(e.data?.school==='next')return nextScene();
  if(e.data?.school==='party')return lookUp();
- if(Number.isInteger(e.data?.story)&&current===7){const i=e.data.story;return i===window.riScene?launch(i):undefined}
+ if(Number.isInteger(e.data?.story)&&current===7){const i=e.data.story;if(i===19&&window.riScene===19)return home();return i===window.riScene?launch(i):undefined}
  if(e.data?.route!==WIN_ROUTE[current]||!Array.isArray(e.data.prefs)||e.data.prefs.length!==4||!e.data.prefs.every(p=>typeof p==='boolean'))return;
  switching=true;window.battlePrefs=[...e.data.prefs.slice(0,4),window.battlePrefs[4]!==false];keepPrefs();frame.style.opacity=0;
  setTimeout(()=>current===0&&offerYard()||launch(AFTER[current]),matchMedia('(prefers-reduced-motion: reduce)').matches?0:280)
@@ -146,10 +147,16 @@ const paused=document.querySelector('#pause');
 function hold(on){try{frame.contentWindow.riHold=on}catch{}}
 function pauseScene(){
  hold(true);document.querySelector('#pausedAt').textContent='Scene '+(playing+1)+' of '+scenes.length+': '+scenes[playing];
- document.querySelector('#skipOn').hidden=playing>=scenes.length-1;paused.hidden=false;paused.querySelector('.lead')?.focus()
+ document.querySelector('#skipOn').hidden=window.riScene===19;paused.hidden=false;paused.querySelector('.lead')?.focus()
 }
 function carryOn(){paused.hidden=true;hold(false);frame.focus()}
-function nextScene(){const i=playing+1;return scenes[i]?launch(i):home('scenes')}
+// After scene 18: the company screen, on the story page. It is not a scene of its own, so the save stays at scene 18.
+function finale(){
+ paused.hidden=true;hold(false);picker.hidden=true;menu?.remove();menu=null;switching=false;window.riFlags=save.flags||(save.flags={});showBar(17);window.riScene=19;stage.hidden=true;frame.hidden=false;
+ if(frame.hasAttribute('srcdoc')&&current===7){frame.style.opacity=1;frame.focus();frame.contentWindow.riStory?.(19);return}
+ openBattle(7)
+}
+function nextScene(){if(playing===17&&window.riScene!==19)return finale();const i=playing+1;return scenes[i]?launch(i):home('scenes')}
 let wantTab='';
 function home(tab=''){
  paused.hidden=true;
@@ -256,6 +263,6 @@ const query=new URLSearchParams(location.search),opened=+query.get('scene');
 // Test links: ?yard opens the Training Yard and ?puzzles its puzzles, with every lesson unlocked.
 // ?knight=pig.far (or pig.friend, heron.through, heron.watch) starts with that knight, for testing (knights.html).
 {const [who,power]=(query.get('knight')||'').split('.');if(['pig','heron'].includes(who)&&power)(save.flags||(save.flags={})).knight={who,power}}
-if(query.has('yard')||query.has('puzzles')){openYard(query.has('puzzles')?'puzzles':'yard')}else if(opened>=1&&opened<=scenes.length){launch(opened-1)}else
+if(query.has('yard')||query.has('puzzles')){openYard(query.has('puzzles')?'puzzles':'yard')}else if(opened===19){finale()}else if(opened>=1&&opened<=scenes.length){launch(opened-1)}else
 home();
 </script></html>
