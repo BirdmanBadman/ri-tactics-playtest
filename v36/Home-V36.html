@@ -110,10 +110,9 @@ function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  let d=cutouts.get(id);if(d)return d;
  const k=Math.min(1,300/sh),w=Math.round(sw*k),h=Math.round(sh*k),m=8,make=()=>{const q=document.createElement('canvas');q.width=w+2*m;q.height=h+2*m;return q};
  const flat=(col)=>{const q=make(),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,q.width,q.height);return q};
- d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),gold=crest36(id),cool=flat(gold?'#ffcf4a':'#a9d2f7'),warm=flat(gold?'#fff3c4':'#ffdf9c');
+ d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),cool=flat('#a9d2f7'),warm=flat('#ffdf9c');
  for(let i=0;i<20;i++)g.drawImage(dark,5.4*Math.cos(i*Math.PI/10),5.4*Math.sin(i*Math.PI/10));
  g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6);
- if(gold){const q=make(),h2=q.getContext('2d',{willReadFrequently:true}),rim=flat('#ffc93c');for(let i=0;i<20;i++)h2.drawImage(rim,7*Math.cos(i*Math.PI/10),7*Math.sin(i*Math.PI/10));h2.drawImage(d,0,0);d=q}
  d.m=m/h;cutouts.set(id,d);return d
 }
 function drawCutout(d,x,y,w,h){const m=d.m*h;c.drawImage(d,x-m,y-m,w+2*m,h+2*m)}

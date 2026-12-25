@@ -2574,7 +2574,7 @@ function teamStrip36(team,u){
   const x=80+gap*i,on=v.id===u.id,r=on?41:34,f=cl(v.hp/max(v));c.save();c.translate(x,y);c.scale(r/35,r/35);
   if(on)disc(0,0,49,'#efa841','#3a1a08',3);disc(0,0,43,'#101a1e');
   c.lineCap='butt';c.lineWidth=7;c.beginPath();c.arc(0,0,39,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.strokeStyle=low(v)?'#ff6a4a':v.done?'#5f8f62':'#6fdc63';c.stroke();
-  if(v.done&&!on)c.globalAlpha*=.5;face36(v);c.restore();
+  if(v.done&&!on)c.globalAlpha*=.5;face36(v);if(isKnight36(v))crestAt36(27,-27,40);c.restore();
   if(v.done){disc(x+r*.72,y+r*.62,14,'#2d7a4d','#e9ffd8',3);line([[x+r*.72-6,y+r*.62],[x+r*.72-1,y+r*.62+5],[x+r*.72+7,y+r*.62-5]],'#f4ffe4',4)}
   targets.push({x:x-gap/2,y:y-52,a:x-gap/2,b:y-52,w:gap,h:100,k:'endPick',v:v.id})
  });
@@ -2664,9 +2664,9 @@ function standAt(x,y,ours,k=1){
  let d=stands.get(ours);
  if(!d){
   d=document.createElement('canvas');d.width=440;d.height=300;const g=d.getContext('2d',{willReadFrequently:true}),keep=c;c=g;c.scale(4,4);c.translate(55,34);
-  const a=32,b=18.5,[hi,lo,rim,side]=ours==='knight'?['#fff0b4','#e0972a','#fff8e0','#8a5a10']:ours?['#2f5fc4','#16357f','#ffc93c','#8a5a10']:['#cf4a35','#7c1d14','#f0a48c','#2a0d0a'];
+  const a=32,b=18.5,[hi,lo,rim,side]=ours==='knight'?['#3f74e6','#1a3f96','#ffd34f','#7a4a0c']:ours?['#2f5fc4','#16357f','#ffc93c','#8a5a10']:['#cf4a35','#7c1d14','#f0a48c','#2a0d0a'];
   shadow(c,4,8,a*1.45,b*1.45,.7);ovalAt(0,6.5,a,b,side);ovalAt(0,2,a,b,rim);
-  const q=c.createLinearGradient(-a,-b,a,b);q.addColorStop(0,hi);q.addColorStop(1,lo);ovalAt(0,1.6,a-3.4,b-2.3,q);c=keep;stands.set(ours,d)
+  const q=c.createLinearGradient(-a,-b,a,b);q.addColorStop(0,hi);q.addColorStop(1,lo);ovalAt(0,1.6,a-3.4,b-2.3,q);if(ours==='knight'){ovalAt(0,1.6,a-6.6,b-4.4,'#ffe08a');ovalAt(0,1.6,a-9.2,b-6.2,q)}c=keep;stands.set(ours,d)
  }
  c.drawImage(d,x-55*k,y-34*k,110*k,75*k)
 }
@@ -2692,10 +2692,9 @@ function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  let d=cutouts.get(id);if(d)return d;
  const k=Math.min(1,300/sh),w=Math.round(sw*k),h=Math.round(sh*k),m=8,make=()=>{const q=document.createElement('canvas');q.width=w+2*m;q.height=h+2*m;return q};
  const flat=(col)=>{const q=make(),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,q.width,q.height);return q};
- d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),gold=crest36(id),cool=flat(gold?'#ffcf4a':'#a9d2f7'),warm=flat(gold?'#fff3c4':'#ffdf9c');
+ d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),cool=flat('#a9d2f7'),warm=flat('#ffdf9c');
  for(let i=0;i<20;i++)g.drawImage(dark,5.4*Math.cos(i*Math.PI/10),5.4*Math.sin(i*Math.PI/10));
  g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6);
- if(gold){const q=make(),h2=q.getContext('2d',{willReadFrequently:true}),rim=flat('#ffc93c');for(let i=0;i<20;i++)h2.drawImage(rim,7*Math.cos(i*Math.PI/10),7*Math.sin(i*Math.PI/10));h2.drawImage(d,0,0);d=q}
  d.m=m/h;cutouts.set(id,d);return d
 }
 // Same place and size as the figure that goes on top of it.
@@ -3666,6 +3665,49 @@ function mutedBoard35(){
  if(!focus35)return;
  c.save();c.globalCompositeOperation='saturation';c.fillStyle='#777';c.fillRect(-900,-1600,2700,4800);
  c.globalCompositeOperation='source-over';c.fillStyle='#08121778';c.fillRect(-900,-1600,2700,4800);c.restore()
+}
+// How the first knight's powers look and sound in a fight, and the crest that marks the knight. Shared by the Postern, the Outer Ward and the East Gate.
+const crestPic36=new Image;crestPic36.src='a/e8c0193e39cadbf7.webp';
+function crestAt36(x,y,h){if(crestPic36.complete&&crestPic36.naturalWidth)c.drawImage(crestPic36,x-h/2,y-h/2,h,h)}
+const isKnight36=u=>typeof sworn36==='function'&&!!u&&sworn36(u);
+const power36=e=>!e||typeof knight36==='undefined'||!knight36||e.enemy||!isKnight36(s.u[e.id])?'':
+ e.m==='Toss'?(e.who!=null&&pal36(s.u[e.who])?'friend':knight36.power==='far'&&dist(s.u[e.id].p,e.to)>1?'far':''):
+ e.m==='Watch'?'watch':e.m==='Arrow'?(e.combo?.includes('On watch')?'shot':knight36.power==='through'?'through':''):'';
+const pal36=u=>typeof stoneYard!=='undefined'&&stoneYard?u.k<5:friend(u.k);
+// Straight Through: each raider is hit as the arrow reaches him, not all at once.
+function hitAt36(e,p){if(power36(e)!=='through'||typeof p!=='string')return e.hit;const [a,b]=P(e.from),[x,y]=P(p),[u,v]=P(e.to);return .32+(e.hit-.32)*Math.min(1,Math.hypot(x-a,y-b)/Math.max(1,Math.hypot(u-a,v-b)))}
+const glow36=(x,y,r,col,a)=>{if(a<=0)return;c.save();c.globalCompositeOperation='screen';c.globalAlpha*=a;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'#0000');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.restore()};
+// a ring that runs out over the floor
+function shock36(x,y,f,r,col){if(f<=0||f>=1)return;const q=1-(1-f)**3;c.save();c.globalCompositeOperation='screen';for(const [k,w,a] of [[1,11,.8],[.72,5,.5]]){c.globalAlpha=a*(1-f)**1.5;c.strokeStyle=col;c.lineWidth=w*(1-f)+1;c.beginPath();c.ellipse(x,y+4,r*q*k,r*q*k*.72,0,0,Math.PI*2);c.stroke()}c.restore()}
+// a streak of light that starts thin and ends bright
+function streak36(pts,w,col,a,soft=true){if(pts.length<2||a<=0)return;c.save();c.globalCompositeOperation='screen';c.lineCap='round';for(let i=1;i<pts.length;i++){const f=i/(pts.length-1);c.globalAlpha=a*f*f*(soft?1-Math.max(0,f-.7)/.3*.75:1);for(const [k,q] of [[2.3,col],[.8,'#fff6d6']]){c.strokeStyle=q;c.lineWidth=w*k*f;c.beginPath();c.moveTo(...pts[i-1]);c.lineTo(...pts[i]);c.stroke()}}c.restore()}
+function knightFx36(e,k){
+ const kind=power36(e);if(!kind||fast)return;const from=P(e.from),to=P(e.to),h=e.hit;
+ if(kind==='far'||kind==='friend'){
+  const col=kind==='far'?'#ffb13a':'#6fc4ff',w=beat(k,.03,.26)*(1-beat(k,.28,.36));
+  // he gathers his strength: light runs in over the floor towards him
+  if(w>0){glow36(from[0],from[1]-34,95,col,.55*w);for(let i=0;i<9;i++){const a=i*2.399+.6,f=1-((k*3.4+i*.13)%1),r=22+92*f;c.save();c.globalCompositeOperation='screen';c.globalAlpha=w*(1-f)*.95;c.strokeStyle=col;c.lineWidth=3.2;c.lineCap='round';c.beginPath();c.moveTo(from[0]+Math.cos(a)*r,from[1]+2+Math.sin(a)*r*.7);c.lineTo(from[0]+Math.cos(a)*(r+15),from[1]+2+Math.sin(a)*(r+15)*.7);c.stroke();c.restore()}}
+  // the throw leaves a burning arc behind it
+  const u=s.u[e.who],start=locationOf(u),grip=mix(start,from,.67),end=mix(grip,to,1);
+  const at=q=>{const f=beat(q,.28,h),z=48*(1-f)+70*archAt(q,.28,h);return [grip[0]+(end[0]-grip[0])*f,grip[1]+(end[1]-grip[1])*f-z-38]};
+  if(k>.28&&k<h+.16){const head=Math.min(k,h),fade=1-beat(k,h,h+.16),l=[];for(let i=0;i<=16;i++)l.push(at(Math.max(.28,head-.045-.26*(1-i/16))));streak36(l,kind==='far'?11:9,col,.62*fade);glow36(...at(head),74,col,.34*fade)}
+  if(k>h){const f=(k-h)/Math.min(.34,1-h);shock36(to[0],to[1],f,kind==='far'?150:112,col);glow36(to[0],to[1]-6,120,col,.75*(1-f)**2*(f<1));
+   if(kind==='friend')for(let i=0;i<10;i++){const q=cl(f*1.15-i*.025),a=i*2.4;if(q>0&&q<1){c.save();c.globalCompositeOperation='screen';c.globalAlpha=1-q;c.fillStyle=i%2?'#ffe08a':'#a9deff';c.beginPath();c.arc(to[0]+Math.cos(a)*30*(.5+q),to[1]-10-92*q*(.55+.45*dice36(i))+Math.sin(a)*8,3.4*(1-q)+1,0,7);c.fill();c.restore()}}}
+ }else if(kind==='through'||kind==='shot'){
+  const col=kind==='shot'?'#7fd8ff':'#ffc04a',at=f=>[from[0]+(to[0]-from[0])*f,from[1]+(to[1]-from[1])*f-43-19*Math.sin(Math.PI*f)],f=cl((k-.32)/(h-.32)),fade=1-beat(k,h+.02,h+.26);
+  const w=beat(k,.06,.3)*(1-beat(k,.31,.37));if(w>0){const [x,y]=at(.0);glow36(x+12*Math.sign(to[0]-from[0]),y,34+26*w,col,.95*w)}
+  if(f>0&&fade>0){const l=[];for(let i=0;i<=14;i++)l.push(at(f*i/14));streak36(l,kind==='shot'?9:12,col,.95*fade,false);
+   if(kind==='through')for(const m of e.contacts.marks){const q=(k-m.at)/.2;if(q>0&&q<1){glow36(m.p[0],m.p[1]-40,70,'#ffd27a',(1-q)**2);shock36(m.p[0],m.p[1],q,58,'#ffc04a')}}}
+ }else if(kind==='watch'){
+  // the line lights up tile by tile, out from her
+  const l=watched36(e.after),d=e.after.watch?.d;l.forEach((p,i)=>{const q=cl((k-.24-i*.075)/.34);if(q>0&&q<1){const [x,y]=P(p);glow36(x,y,84,'#6fd2ff',1.3*.95*Math.sin(Math.PI*q))}});
+  const w=archAt(k,.14,.62);if(w>0&&d){const [x,y]=[from[0]+16*Math.sign(to[0]-from[0]||1),from[1]-62];c.save();c.globalCompositeOperation='screen';c.globalAlpha=w;c.strokeStyle='#e8fbff';c.lineWidth=2.6;c.lineCap='round';for(const [a,r] of [[0,26],[Math.PI/2,16],[Math.PI/4,8],[-Math.PI/4,8]]){c.beginPath();c.moveTo(x-Math.cos(a)*r*w,y-Math.sin(a)*r*w);c.lineTo(x+Math.cos(a)*r*w,y+Math.sin(a)*r*w);c.stroke()}c.restore()}
+ }
+}
+function knightSound36(e){
+ const kind=power36(e);if(!kind||fast||muted||!masterBus)return;const L=e.len,h=e.hit;
+ playScore(({far:[{name:'swing',at:.2*L,rate:.62,gain:.2},{name:'storm',at:h*L,rate:2.1,gain:.16},{name:'stone',at:h*L+.03,rate:.6,gain:.22}],friend:[{name:'swing',at:.22*L,rate:.8,gain:.16},{name:'call',at:.3*L,rate:1.35,gain:.07},{name:'earth',at:h*L,rate:.8,gain:.2}],
+  through:[{name:'rope',at:.08*L,rate:.8,gain:.08},{name:'flight',at:.3*L,rate:.72,gain:.15},...e.contacts.marks.map((m,i)=>({name:'strike',at:m.at*L,rate:1.25+.14*i,gain:.12}))],shot:[{name:'flight',at:.28*L,rate:1.25,gain:.14}],watch:[{name:'rope',at:.1*L,rate:.7,gain:.1},{name:'mail',at:.3*L,rate:1.6,gain:.05}]})[kind].map(q=>({pan:0,...q})))
 }
 // Enemy plans, drawn the same way in the lessons, the puzzles and every battle.
 //  strike36   a red clay tile that is about to be hit            (on the ground)
