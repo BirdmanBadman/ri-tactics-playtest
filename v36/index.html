@@ -66,6 +66,10 @@ const frame=document.querySelector('iframe'),games=[];
 const TALE=[0,1,3,4,5,6,8,9,11,12,13]; // the story scenes, all on one page (story/)
 const BATTLE_GAME={2:0,7:2,10:1,14:3,15:4,16:5,17:6,...Object.fromEntries(TALE.map(i=>[i,7]))},WIN_ROUTE={0:1,1:0,2:0,3:1,4:1,5:1},AFTER={0:3,1:11,2:8,3:15,4:16,5:17};
 let current=0,switching=false;
+// Scene 1 opens on a glimpse of the Ambush, two throws at midnight (cold.js), and only then plays its film.
+let cold=false;const COLD_CARD=['Chapter One','Midnight','High on a giant’s back, somebody is climbing.'],EARLIER=['Chapter One','Earlier that night','Tarbh is still walking. Nobody has seen a raider yet.'];let coverWords=null,holdCard=0; // holdCard: a card with a story line on it stays up long enough to read
+function openCold(){cold=window.riCold=true;coverWords=COLD_CARD;openBattle(0);setTimeout(()=>{if(cold)page(LAZY[7]).catch(()=>{})},4000)}
+function afterCold(){cold=window.riCold=false;coverWords=EARLIER;window.riScene=1;openBattle(7)}
 try{if(localStorage.getItem('ri.chapter.scene')==='1')current=1}catch{}
 // Battles not carried in this page are fetched from beside it (the playtest site) the first time.
 // On the playtest site this page sits in v36/, beside the story game and the flashback of the front page.
@@ -82,7 +86,7 @@ function openBattle(n){
 function show(n){
  frame.onload=()=>{frame.style.opacity=1;switching=false;frame.focus();awaitReady(frame)};
  frame.srcdoc=games[n];
- try{localStorage.setItem('ri.chapter.scene',String(n))}catch{}
+ if(!cold)try{localStorage.setItem('ri.chapter.scene',String(n))}catch{}
 }
 // ---- the card shown while a scene gets ready: its number, its name and one thing worth knowing
 const TIPS=['Quills, walls and guarded tiles all turn a throw into a kill.','Rally Donncha, then let him throw somebody across the board.','Tap a raider to see exactly what he is going to do.','Red tiles are about to be hit. Step off them, or put a raider on them.','A raider pushed into another raider hurts them both.','Ruairí cuts down the first raider who lands on his guarded tiles.','Pin cancels an attack before it happens.','You can take back a move before you end your turn.'];
@@ -90,9 +94,10 @@ const loader=document.querySelector('#load');let loading=0;
 function cover(n){
  loading=performance.now();if(!loader)return;const i=playing<0?0:playing;loader.querySelector('b').textContent='Scene '+(i+1)+' of '+scenes.length;loader.querySelector('h2').textContent=scenes[i];
  const peek=loader.querySelector('.peek span');peek.style.backgroundPosition=(i%3*50)+'% '+(Math.floor(i/3)*20)+'%';peek.style.animation='none';void peek.offsetWidth;peek.style.animation='';
- loader.querySelector('p').textContent=TIPS[Math.floor(Math.random()*TIPS.length)];loader.hidden=false;loader.className=''
+ loader.querySelector('p').textContent=TIPS[Math.floor(Math.random()*TIPS.length)];
+ if(coverWords){for(const [q,w] of [['b',0],['h2',1],['p',2]])loader.querySelector(q).textContent=coverWords[w];holdCard=performance.now()+1700;if(cold)peek.style.backgroundPosition='100% 0%'}coverWords=null;loader.hidden=false;loader.className=''
 }
-function uncover(){if(!loader||loader.hidden)return;loader.className='gone';setTimeout(()=>{if(loader.className==='gone')loader.hidden=true},520)}
+function uncover(){if(!loader||loader.hidden)return;const wait=holdCard-performance.now();if(wait>0){setTimeout(uncover,wait);return}holdCard=0;loader.className='gone';setTimeout(()=>{if(loader.className==='gone')loader.hidden=true},520)}
 function awaitReady(f){
  let n=0;const look=()=>{let done=false;try{const w=f.contentWindow,a=w.document.querySelector('aside');done=w.riReady===true||(a?a.hidden:n>16&&w.document.readyState==='complete')}catch{done=true}if(done||n++>260)return uncover();setTimeout(look,90)};look()
 }
@@ -112,6 +117,7 @@ addEventListener('message',e=>{
  }
  if(menu&&e.source===menu.contentWindow&&e.data?.school==='back')return launch(AFTER[0]);
  if(menu||e.source!==frame.contentWindow)return;
+ if(cold&&e.data?.school==='cold')return afterCold();
  const kept=e.data?.prefs;if(['home','party','next','finale'].includes(e.data?.school)&&Array.isArray(kept)&&kept.length>=4){window.battlePrefs=[...kept.slice(0,4),window.battlePrefs[4]!==false];keepPrefs()}
  if(e.data?.school==='home')return home();
  if(e.data?.school==='finale')return finale();
@@ -161,11 +167,11 @@ function finale(){
  if(frame.hasAttribute('srcdoc')&&current===7){frame.style.opacity=1;frame.focus();frame.contentWindow.riStory?.(19);return}
  openBattle(7)
 }
-function nextScene(){if(playing===17&&window.riScene!==19)return finale();const i=playing+1;return scenes[i]?launch(i):home('scenes')}
+function nextScene(){if(cold)return afterCold();if(playing===17&&window.riScene!==19)return finale();const i=playing+1;return scenes[i]?launch(i):home('scenes')}
 let wantTab='';
 function home(tab=''){
  paused.hidden=true;
- window.riPeeking=false; frame.hidden=true;frame.removeAttribute('srcdoc');stage.hidden=true;hideBar();menu?.remove();wantTab=tab;openMenu('Home-V36.html','Main menu')
+ window.riPeeking=false;cold=window.riCold=false;coverWords=null; frame.hidden=true;frame.removeAttribute('srcdoc');stage.hidden=true;hideBar();menu?.remove();wantTab=tab;openMenu('Home-V36.html','Main menu')
 }
 // Paused in the middle of a fight, the player can look anybody up. The fight waits underneath.
 function lookUp(){window.riPeeking=true;wantTab='party';openMenu('Home-V36.html','Who does what')}
@@ -226,8 +232,8 @@ function launch(i){
  remember(i,window.riFlags);showBar(i);
  if(BATTLES.includes(i)){
   stage.hidden=true;frame.hidden=false;
-  const n=BATTLE_GAME[i];
-  if(frame.hasAttribute('srcdoc')&&current===n){frame.style.opacity=1;frame.focus();if(n===7)frame.contentWindow.riStory?.(i+1);return}
+  const n=BATTLE_GAME[i],was=cold;cold=window.riCold=false;coverWords=null;if(i===0)return openCold();
+  if(!was&&frame.hasAttribute('srcdoc')&&current===n){frame.style.opacity=1;frame.focus();if(n===7)frame.contentWindow.riStory?.(i+1);return}
   openBattle(n);const next=BATTLE_GAME[i+1];if(next!=null&&next!==n)setTimeout(()=>{if(playing===i)page(LAZY[next]).catch(()=>{})},9000);return
  }
  frame.hidden=true;frame.removeAttribute('srcdoc');stage.hidden=false;

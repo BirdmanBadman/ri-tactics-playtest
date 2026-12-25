@@ -2500,7 +2500,7 @@ function top32(){
 function foot36(top,edge){clayStrip(18,top,864,1602-top,edge||'#446a70',5);clayStrip(23,top+5,854,1592-top,'#0b242c',5)}
 function brief34(title,tip){
  const actor=entry()[7]?.me??(stoneYard?[0,1,1,0,0,2,2,2,2,2,2,3,3,3,0,0][lesson]:[0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,2,2,0][lesson]);
- tell(s.u[actor??sel],title,t-errorAt<1.6?({card:'Not that one. Tap the gold card.',tile:'Not there. Tap the glowing tile.'})[entry()[2]]||'Tap the gold button below.':tip)
+ tell(s.u[actor??sel],title,t-errorAt<1.6?({card:'Not that one. Tap the gold card.',tile:'Not there. Tap the glowing tile.',pick:'Not there. Tap a gold arrow.'})[entry()[2]]||'Tap the gold button below.':tip)
 }
 function inspect32(u,skill,msg){
  tell(u,owns36(u.natterjack?'Natterjack':names[u.k],skill),msg);

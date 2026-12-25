@@ -2549,7 +2549,7 @@ function top32(){
 function foot36(top,edge){clayStrip(18,top,864,1602-top,edge||'#446a70',5);clayStrip(23,top+5,854,1592-top,'#0b242c',5)}
 function brief34(title,tip){
  const actor=entry()[7]?.me??(stoneYard?[0,1,1,0,0,2,2,2,2,2,2,3,3,3,0,0][lesson]:[0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,2,2,0][lesson]);
- tell(s.u[actor??sel],title,t-errorAt<1.6?({card:'Not that one. Tap the gold card.',tile:'Not there. Tap the glowing tile.'})[entry()[2]]||'Tap the gold button below.':tip)
+ tell(s.u[actor??sel],title,t-errorAt<1.6?({card:'Not that one. Tap the gold card.',tile:'Not there. Tap the glowing tile.',pick:'Not there. Tap a gold arrow.'})[entry()[2]]||'Tap the gold button below.':tip)
 }
 function inspect32(u,skill,msg){
  tell(u,owns36(u.natterjack?'Natterjack':names[u.k],skill),msg);
@@ -4052,11 +4052,11 @@ const bill=[2,1,0,3,5,4], lines33=[
 let cue33=0,quiet33=false,hit33=false;
 const span33=()=>cue33<6?Infinity:cue33<9?2.75:.58;
 function start33(time){
- introStart=time;cue33=0;hit33=false;targets=[];
+ introStart=time;cue33=6;hit33=false;targets=[];
  quiet33=fast||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 function end33(){
- introStart=null;targets=[];[X,Y,Z]=cam;lastLensTime=-1;lensVelocity.fill(0);wake()
+ introStart=null;targets=[];[X,Y,Z]=cam;lastLensTime=-1;lensVelocity.fill(0);wake();greetFriend()
 }
 function next33(time){
  if(++cue33>=10)return end33();
@@ -4167,7 +4167,7 @@ function prologue(){
  c.restore();
  c.save();c.resetTransform();c.scale(cv.width/w*scale,cv.height/h*scale);
  type32(cue33===8?'Tap to fight  ›':'Tap to continue  ›',W/2,H-87,34,cream,600);
- for(let j=0;j<9;j++){let a=W/2-234+j*52;c.fillStyle=j<=cue33?gold:'#47626a';c.fillRect(a,H-44,44,7)}
+ for(let j=6;j<9;j++){let a=W/2-390+j*52;c.fillStyle=j<=cue33?gold:'#47626a';c.fillRect(a,H-44,44,7)}
  c.restore()
 }
 // The counter is revealed only at its contact, never during the original hit.
@@ -4319,7 +4319,7 @@ let slot=journal,backend=null,storageText='Session only',lastWritten='',lastSett
 const finished=()=>victoryAt!==null||['Camp overrun','Maeve fell','Route lost'].includes(modal);
 function snapshot(){
  if(busy||phase||fx||finished())return null;
- return {key:journal,clashes:chapterRecord.slice(),s,lesson,sel,zoom,pan,highlights,undo:undo.map(([board,id,,count])=>[board,id,0,count]),
+ return {key:journal,tips:steps.length,clashes:chapterRecord.slice(),s,lesson,sel,zoom,pan,highlights,undo:undo.map(([board,id,,count])=>[board,id,0,count]),
   guide:stoneYard?0:guide,replay:stoneYard?false:replay,settings:[muted,fast,swift,comboTips]}
 }
 function validateBoard(board){
@@ -4346,7 +4346,8 @@ function unpack(text){
  try{
   if(!text||text.length>300000)return null;
   const q=JSON.parse(text);
-  if(q.key!==journal||!validateBoard(q.s)||!Number.isInteger(q.lesson)||q.lesson<0||q.lesson>(stoneYard?guide:steps).length)return null;
+  if(q&&!q.tips&&!stoneYard){if(q.lesson<24)return null;q.lesson=steps.length}
+ if(q.key!==journal||!validateBoard(q.s)||!Number.isInteger(q.lesson)||q.lesson<0||q.lesson>(stoneYard?guide:steps).length)return null;
   if(!Number.isInteger(q.sel)||q.sel<0||!friend(q.s.u[q.sel]?.k)||!Array.isArray(q.highlights)||q.highlights.some(h=>!h||typeof h.why!=='string'))return null;
   if(!Array.isArray(q.undo)||q.undo.length>15||q.undo.some(a=>!validateBoard(a[0])||!Number.isInteger(a[1])||!Number.isInteger(a[3])||a[3]<0||a[3]>q.highlights.length))return null;
   if(!Array.isArray(q.pan)||q.pan.length!==2||!q.pan.every(Number.isFinite)||!Number.isFinite(q.zoom)||q.zoom<1||q.zoom>5.5)return null;
@@ -4572,36 +4573,77 @@ let guide=0,replay=false;
 let s=initial(),lesson=0,mode='',sel=0,first=null,target=null,peek=null,undo=[],targets=[],errorAt=-10,
  busy=false,phase=null,fx=null,modal='',fast=false,muted=false,audio,info='',zoom=1,pan=[0,0],boardOnly=false,prev=-10,tapAt=-1,notice='',cache,view,evs;
 let t=0,Z=1,X=450,Y=725,cam=[450,725,1],moving=false;
+// Twelve guided taps: the first round, then swapping Donncha in and throwing the Rat. A tile with an `act` is played as soon as it is tapped.
 const steps=[
-['Protect the camp','Raiders! Our three shields must hold.','card',3,450,725,1,{me:0,foe:3}],
-['Don’t just dodge','Push the Gull into the Rat’s shot.','tile','C4',435,730,2.3,{me:0,foe:5}],
-['Maeve’s turn','Hit for 2 and push one tile.','Greatsword',null,442,735,2.3,{me:0,foe:5}],
+['Don’t just dodge','Push the Gull into the Rat’s shot.','Greatsword',null,442,735,2.3,{me:0,foe:3}],
 ['Choose the Gull','He’ll land in the line of fire.','tile','D4',477,764,2.1,{me:0,foe:3,pre:[0,'Sword'],arrow:['D4','E4']}],
 ['Look at the cards','The Rat will finish the Gull for you.','Strike',null,494,777,2.05,{me:0,foe:3,pre:[0,'Sword','D4'],act:[0,'Sword','D4'],tap:'D4'}],
-['Save the tent','Broc can stop the Blackbird.','tile','D6',451,812,2,{me:1,foe:4}],
-['Broc’s turn','Dig under a raider and pop up.','Dig',null,457,804,2,{me:1,foe:4}],
-['Where to pop up?','Right under the Blackbird.','tile','F4',485,806,2.1,{me:1,foe:4,pre:[1,'Dig','F4'],dig:['D6','F4']}],
-['Shove him off','Push the bird onto the gold tile.','tile','G4',546,827,2.2,{me:1,foe:4,pre:[1,'Dig','F4'],dig:['D6','F4'],arrow:['F4','G4']}],
-['Protect the tent','The tent is safe. Broc will take a hit.','Confirm Dig',null,568,835,2.2,{me:1,foe:4,pre:[1,'Dig','F4'],act:[1,'Dig','G4','F4'],tap:'G4'}],
-['One action left','Aoife has the bird in her sights.','tile','G7',524,905,2,{me:2,foe:4}],
-['Choose a target','Tap the Blackbird.','tile','G4',532,917,2.1,{me:2,foe:4,pre:[2,'Arrow','G4'],arrow:['G7','G4']}],
-['Fire!','An arrow deals 2.','Fire Arrow',null,545,913,2.1,{me:2,foe:4,pre:[2,'Arrow','G4'],act:[2,'Arrow','G4'],tap:'G4'}],
+['Save the tent','Broc can dig under the Blackbird.','tile','F4',470,806,2,{me:1,foe:4,pre:[1,'Dig'],dig:['D6','F4']}],
+['Shove him off','Push the bird onto the gold tile.','tile','G4',546,827,2.1,{me:1,foe:4,pre:[1,'Dig','F4'],dig:['D6','F4'],show:true,act:[1,'Dig','G4','F4']}],
+['One action left','Aoife has the bird in her sights.','tile','G4',532,875,1.9,{me:2,foe:4,pre:[2,'Arrow','G4'],arrow:['G7','G4'],show:true,act:[2,'Arrow','G4']}],
 ['End the turn','Raiders act in the order of their cards.','End turn',null,450,725,1,{me:0}],
-['Stop, thief!','This Gull is after our stew.','card',9,500,690,1.55,{me:0,foe:9}],
-['Broc needs a break','Donncha has climbed back up.','tile','F4',590,790,1.9,{me:1}],
-['Walk to the ropes','Stand right beside Donncha.','tile','G2',650,805,1.75,{me:1,act:[1,'Move','G2']}],
-['Swap them','More raiders are climbing. Somebody has to guard the ropes.','Swap',null,655,805,1.8,{me:1}],
-['Bring Donncha up','Broc hangs on below, rests, and keeps the climbers off us.','tile','H2',655,805,1.8,{me:1,pre:[1,'Swap','H2'],act:[1,'Swap','H2']}],
-['Donncha’s turn','He can move and act right away.','tile','G3',620,800,1.85,{me:6,act:[6,'Move','G3']}],
-['Toss a raider','He can throw anyone but the Blackbird.','Toss',null,625,805,1.85,{me:6}],
-['Pick the Rat','He’s aiming at our camp.','tile','F3',620,800,1.85,{me:6,pre:[6,'Toss','F3']}],
-['Into the quills!','He’s curled up, blocking the ropes.','tile','H3',640,805,1.85,{me:6,pre:[6,'Toss','F3'],show:true,act:[6,'Toss','H3','F3']}],
-['Now he’s cross','The hedgehog will fight. Swap him in at the ropes.','Got it',null,560,780,1.5,{me:8}]
+['Broc needs a break','Walk him to the ropes.','tile','G2',610,790,1.7,{me:1,act:[1,'Move','G2']}],
+['Swap them','Broc guards the ropes. Donncha climbs up.','tile','H2',655,805,1.8,{me:1,pre:[1,'Swap','H2'],act:[1,'Swap','H2']}],
+['Donncha’s turn','Walk him up to the Rat.','tile','G3',620,800,1.85,{me:6,act:[6,'Move','G3']}],
+['You know this one','Pick up the Rat.','tile','F3',620,800,1.85,{me:6}],
+['Into the quills!','The hedgehog is curled up by the ropes.','tile','H3',640,805,1.85,{me:6,pre:[6,'Toss','F3'],show:true,act:[6,'Toss','H3','F3']}]
 ];
-const G2=14,meta=()=>tut()?steps[lesson][7]:null;
+const G2=7,meta=()=>tut()?steps[lesson][7]:null;
 let hint=null,say=null;
 const speak=(id,heading,copy,time=4.2)=>{say={id,heading,copy,until:t+time,round:s.round}};
 const tut=()=>lesson<steps.length,entry=()=>steps[lesson],wait=ms=>new Promise(r=>setTimeout(r,fast?12:ms));
+// The cold open: the first thing a new player does. Midnight, a raider within reach of Donncha, and two taps to throw him.
+// Then a second raider, thrown wherever the player likes. It is a glimpse of the Ambush (scene 3), played on its board by its
+// rules; the hub follows it with "Earlier that night" and the opening film. Nothing here is saved.
+const COLD=(()=>{try{return linkedGame()?window.parent.riCold===true:/[?&]cold\b/.test(location.search)}catch{return false}})();
+// Where the second raider can go, all within the five tiles of a rallied throw.
+const COLD_AIMS={D5:'fire',B3:'wall',H4:'hedgehog'};
+function coldBoard(){
+ const z=initial();z.pot=null;
+ for(const i of [4,5])z.u[i].hp=0;
+ Object.assign(z.u[0],{p:'F4'});Object.assign(z.u[1],{p:'C5'});Object.assign(z.u[2],{p:'D7'});
+ Object.assign(z.u[3],{p:'F3',d:[1,0],ready:true});Object.assign(z.u[6],{p:'G3',rest:false,fresh:false});
+ return z
+}
+// The second raider has 1 HP, so the fire, the wall and the quills all finish him.
+function coldSecond(z){spawn(z,5,'G2',[0,1]);const u=z.u.at(-1);u.hp=1;u.ready=true;Object.assign(z.u[6],{done:false,moved:false,rallied:true});return u}
+const COLD_STEPS=[
+['One got in!','Tap the Rat. Donncha will pick him up.','tile','F3',600,770,1.75,{me:6,foe:3}],
+['Now throw him!','The hedgehog looks comfortable.','tile','H3',640,800,1.75,{me:6,pre:[6,'Toss','F3'],show:true,act:[6,'Toss','H3','F3']}],
+['Here’s another!','Tap the Gull.','tile','G2',600,740,1.6,{me:6,foe:9}],
+['Your choice','Fire, wall or hedgehog?','pick',null,455,725,1.12,{me:6,pre:[6,'Toss','G2'],picks:Object.keys(COLD_AIMS)}],
+['That’s how it’s done!','How many more are there?','end',null,500,745,1.35,{me:6}]
+];
+const coldWord=()=>({pick:'Tap one'})[entry()[2]]||'Tap the '+names[at(s,entry()[3]).k].toLowerCase();
+// In place of the raiders' order cards: when this is.
+function coldRibbon(){
+ const g=c.createLinearGradient(0,0,0,276);g.addColorStop(0,'#051017ef');g.addColorStop(1,'#06101a00');c.fillStyle=g;c.fillRect(0,0,900,276);
+ inkText('MIDNIGHT',450,132,92,620,'#fff2d6','#0b1f55');type32('ON A GIANT’S BACK',450,58,32,gold,520)
+}
+const coldPick=q=>COLD&&tut()&&entry()[2]==='pick'?entry()[7].picks.find(p=>p===q||at(s,p)&&at(s,p)===at(s,q)):null;
+function startCold(){
+ steps.splice(0,steps.length,...COLD_STEPS);clearStage();s=coldBoard();lesson=0;undo=[];cache=null;sel=6;mode='';first=target=null;update();[X,Y,Z]=cam;
+ if(!fast)playScore([{name:'call',at:.1,rate:1,gain:.06}])
+}
+let coldEnd=null;
+function coldNext(){
+ // after the first throw the Gull flaps up beside Donncha; after the second, the picture goes dark
+ if(lesson===2){
+  const u=coldSecond(s);cache=null;entrances=fast?null:{start:t,len:.78,paths:{[u.id]:['G1','G2']}};arrivalTrail(entrances);arrivalSound(entrances);update();return
+ }
+ if(entry()[2]==='end'){coldEnd=t+(fast?1.2:1.9);last=-500;wakeUntil=performance.now()+4000}
+}
+function leaveCold(){
+ if(coldEnd===Infinity)return;coldEnd=Infinity;
+ if(linkedGame())window.parent.postMessage({school:'cold',prefs:[muted,fast,swift,comboTips]},'*')
+}
+// Drawn last: the fade to black between midnight and earlier that night.
+function coldFade(){
+ if(coldEnd===null)return;const f=coldEnd===Infinity?1:beat(t,coldEnd-.5,coldEnd);
+ if(f>0){c.save();c.resetTransform();c.globalAlpha=f;c.fillStyle='#04090d';c.fillRect(0,0,cv.width,cv.height);c.restore()}
+ if(t>=coldEnd)leaveCold()
+}
+
 function update(){
  cache=null;errorAt=-10;notice='';
  let p=tut()?entry()?.slice(4):[450,725,zoom];cam=p||[450,725,1];
@@ -4612,7 +4654,15 @@ function update(){
 function wrong(){errorAt=t;sound(162,.11,.04)}
 function selection(id){sel=id;first=target=peek=null;boardOnly=false;
  hint=null;let a=s.u[id];mode=!a||a.done?'':a.moved?skills[a.k][0]:'Move';info='';update()}
-function go(){lesson++;update();sound(650,.13,.05,1.31)}
+// The first time each friend has something to do, their card says who they are.
+const greetFriend=()=>{if(tut()&&!COLD&&modal===''&&introStart===null)welcome(s.u[meta().me].k)};
+function go(){
+ lesson++;if(tut())sel=meta().me;update();sound(650,.13,.05,1.31);
+ if(COLD)return coldNext();
+ if(tut()){if(lesson!==G2-1)greetFriend();return}
+ // the tips are over: from here on the player decides
+ selection(0);undo=[];info=goal(s);const h=s.u[8];if(!h.fresh&&h.rest)speak(8,'Now he’s cross','The hedgehog will fight. Swap him in at the ropes.',6)
+}
 function projected(){
  const g=meta();let a=g?(entry()[2]==='tile'&&!g.show?null:g.act):target!=null?[sel,mode,target,first]:null;
  if(!a||busy)return s;
@@ -4634,12 +4684,12 @@ async function perform(id,m,p,f=null){
  recordAction(s,b,id,m,links.length>1||!links.length?links:[m==='Sword'?'Greatsword':m,...links]);
  if(links.length)b.combos=(s.combos||0)+1;
  const old=s;s=b;cache=null;fx=null;busy=false;
- if(m==='Swap')welcome(s.u[e.who].k);
+ if(m==='Swap'&&!tut())welcome(s.u[e.who].k);
  if(e.woke!=null&&!tut())speak(e.woke,'Now he’s cross','The hedgehog will fight. Swap him in at the ropes.',6);
  else if(m==='Swap'&&old.u[e.who].fresh)speak(e.who,names[old.u[e.who].k]+' joins in',({8:'Nothing below but fog. Who touched my pot?',9:'That is a long climb. What did I miss?'})[old.u[e.who].k]||'Ready when you are.',4.6);
  else if(links.length&&m!=='Tip'&&!tut()&&b.combos===1)speak(id,links.join(' + ')+'!',b.combos<5?'Combo '+b.combos+'. Five in one battle earns an honour.':'Combo '+b.combos+'!',2.8);
  else if(m==='Tip')speak(b.u[6].hp>0?6:0,'That was supper!','Mind your feet. It’s slippery.');
- if(tut()){sel=m==='Swap'?e.who:id;go();return}
+ if(tut()){go();return}
  if(cleared(s)){selection(id);winBattle('Camp secured');return}
  const mine=m==='Swap'?e.who:id;selection(mine);if(s.u[mine].done){let next=allies(s).find(a=>!a.done);if(next)selection(next.id)}
 }
@@ -4651,7 +4701,7 @@ function completeRound(){
 }
 function skipOpening(){
  clearStage();
- s=clone(initial());lesson=steps.length;guide=0;replay=true;modal='';phase=fx=null;
+ s=clone(initial());lesson=steps.length;guide=0;replay=true;modal='';phase=fx=null;remember([...new Set([...met,0,1,2,3,4,5])]);
  say=null;hint=null;
  for(const a of [[0,'Sword','D4'],[1,'Dig','G4','F4'],[2,'Arrow','G4']]){const before=clone(s);act(s,...a);recordAction(before,s,a[0],a[1])}
  openingRecap();for(const e of foes(s))resolveOne(s,e.id);
@@ -4664,7 +4714,7 @@ function nextRound(){
  entrances=fast||replay&&s.round===2?null:{start:t,len:.78,paths:travel};arrivalTrail(entrances);arrivalSound(entrances);undo=[];zoom=1;pan=[0,0];opened=t;handLens=false;if(!allies(s).length){lostBattle('Camp overrun');return}
  selection(allies(s)[0].id);
  hint=null;
- if(tut()){sel=0;mode=''}
+ if(tut())mode='';
  const thief=foes(s).find(e=>e.loot);
  if(thief&&!tut())speak(6,'My stew!','Somebody stop that Gull!',5);
  info=goal(s)||(s.saves>old?'Blocked arrival. Each allied blocker lost 1 HP.':arrivals(s).length?'Purple + marks where raiders arrive next.':'Defeat every raider. Keep at least one shield.');
@@ -4676,6 +4726,7 @@ async function resolve(){
  busy=true;modal='';first=target=peek=null;boardOnly=false;undo=[];
  let ids=foes(s).map(u=>u.id),before=clone(s);
  for(let [i,id] of ids.entries()){
+ if(!stoneYard&&s.u[id].hp>0&&!met.includes(s.u[id].k)&&DEMOS[s.u[id].k]&&intent(s,s.u[id]).length){await wait(260);welcome(s.u[id].k);while(meet)await new Promise(r=>setTimeout(r,60));lastLensTime=-1}
  let a=s.u[id],b=clone(s),ev=resolveOne(b,id),pos=(a.k===7&&ev.tiles.at(-1))||ev.hits[0]?.p||ev.tiles[0]||a.p;
  let loc=mix(a.p,pos,.55);
  linger=null;phase={parts:chains[i]?.parts,chain:chains[i]?.chain,id,ids,i,ev,before,cam:[loc[0],loc[1]-35,Math.min(2.45,560/(dist(a.p,pos)*55+106))]};
@@ -4699,12 +4750,12 @@ function handle(k,q){
  if(busy||modal||guide)return;
  if(tut()){
  let [,,type,val]=entry(),g=meta();
+ if(type==='end')return;
+ if(type==='pick'){const p=k==='tile'&&coldPick(q);if(!p){wrong();return}return perform(6,'Toss',p,'G2')}
  if(k==='tile'&&g.tap===q&&type!=='tile')k=type;
  if(k!==type||val!==null&&val!==q){wrong();return}
  if(type==='End turn')return resolve();
- if(type==='Got it'){lesson++;selection(0);info=goal(s);undo=[];sound(650,.13,.05,1.31);return}
- if(type==='tile'&&(q==='C4'||q==='D6'||q==='G7'||lesson===15))sel=g.me;
- if(g.act)return perform(...g.act);
+  if(g.act)return perform(...g.act);
  go();return
  }
  say=null;
@@ -4802,7 +4853,7 @@ function renderWorld(){
  const g=meta();if(g.arrow){path(...g.arrow,gold);mark(g.arrow[1],gold,.28)}
  if(g.dig)for(let j=1;j<=9;j++)disc(...mix(...g.dig,j/10),2.6,gold)
  }
- if(focus&&!busy)signalGlow(focus);
+ if(focus&&!busy)signalGlow(focus);if(tut()&&!busy&&entry()[2]==='pick')for(const p of meta().picks)signalGlow(p);
  if(view!==s)for(const old of alive(s)){
   const actor=view.u[old.id];if(actor.p===old.p||old.rest&&actor.rest)continue;
   mark(old.p,gold,.07);
@@ -4861,7 +4912,7 @@ function renderWorld(){
  if(fast&&phase?.past)for(let h of phase.ev.hits)damage(h.p,phase.hitTime,h.d)
  if(focus){
  if(!busy)signalTile(focus,at(s,focus));
- }
+ }else if(tut()&&!busy&&entry()[2]==='pick')for(const p of meta().picks)signalTile(p,at(s,p))
 }
 function region(a,b,w,h,k,v){targets.push({a,b,w,h,k,v})}
 function button(x,y,w,h,label,k=label,v=null,lit=false,off=false){craftButton(x,y,w,h,label,k,v,lit,off)}
@@ -4906,17 +4957,18 @@ function lower(){
  phaseFoot(phase.i+1,phase.ids.length,rows&&phase.parts)
  }else if(tut()){
  let [title,tip,k,v]=entry();
- brief34(title,tip);foot36(1384,err?hot:undefined);
+ brief34(title,tip);if(k==='end')return;foot36(1384,err?hot:undefined);
  const keys=(list,hotIndex,off)=>{c.save();c.translate(0,68);group(list,keyRow,hotIndex,off);c.restore();for(const o of targets)if(o.b===keyRow){o.b+=68;o.y+=68}};
  if(busy)tx('Resolving…',450,1488,36,gold);
+ else if(k==='end');
+ else if(COLD){tx(err?'Tap a gold marker':coldWord(),222,1488,38,err?hot:gold);button(424,1430,436,116,'Skip','Skip')}
  else if(k==='card'||k==='tile'){
  let msg=k==='card'?'Tap '+(foes(s).findIndex(e=>e.id===v)+1)+'  ·  '+names[s.u[v].k]:'Tap '+(at(s,v)?names[at(s,v).k]:'the gold tile');if(at(s,v)?.rest)msg='Tap the '+(at(s,v).k===10?'hedgehog':'ropes');
- if(lesson===0){tx(msg,222,1488,38,gold);button(424,1430,436,116,'Skip to Round 2','Skip')}
- else if(lesson===G2){tx(msg,222,1488,38,gold);button(424,1430,436,116,'Skip the tips','Skip')}
+ if(lesson===G2){tx(msg,222,1488,38,gold);button(424,1430,436,116,'Skip the tips','Skip')}
  else tx(err?k==='card'?'Follow the gold card':'Follow the gold marker':msg,450,1488,38,gold)
  }else if(['Greatsword','Dig','Swap','Toss'].includes(k)){
- const options={Greatsword:['Next','Move','Greatsword','Rally'],Dig:['Next','Move','Claw','Dig'],Swap:['Move','Claw','Dig','Swap'],Toss:['Next','Move','Strike','Toss']}[k];
- keys(options,options.indexOf(k),options.map((v,i)=>v!==k?i:-1))
+ const options={Greatsword:[lesson?'Next':'Skip','Move','Greatsword','Rally'],Dig:['Next','Move','Claw','Dig'],Swap:['Move','Claw','Dig','Swap'],Toss:['Next','Move','Strike','Toss']}[k];
+ keys(options,options.indexOf(k),options.map((v,i)=>v!==k&&v!=='Skip'?i:-1))
  }else button(170,1430,560,116,k,k,null,true);
  clayStrip(40,1564,820*(lesson+1)/steps.length,14,'#efa841',3)
  }else{
@@ -4965,10 +5017,10 @@ function panel(){
 }
 function render(time){
  t=time;targets=[];refreshModel();setFocus35(view,evs);if(introStart!==null){prologue();if(introStart!==null)return}
- if(meet){characterCard(meet.k,t-meet.start,'JOINS THE FIGHT','Tap to fight  ›');return}
+ if(meet){characterCard(meet.k,t-meet.start,meet.k>7?'JOINS THE FIGHT':'MIDNIGHT AMBUSH',phase||busy?'Tap to continue  ›':'Tap to fight  ›');return}
  trackCamera();
- layer('board',renderWorld);told=null;edge36();layer('foot',()=>{lower()});layer('head',()=>{stamps36();ribbon();banner36()});
- if(modal)layer('panel',panel)
+ layer('board',renderWorld);told=null;edge36();layer('foot',()=>{lower()});layer('head',()=>{stamps36();COLD?coldRibbon():ribbon();banner36()});
+ if(modal)layer('panel',panel);if(COLD)coldFade()
 }
 function input(a,b,forced){idle36=t;
  if(busy)return;
@@ -4982,7 +5034,8 @@ function input(a,b,forced){idle36=t;
  if(k==='Pace'&&modal==='Paused'){swift=!swift;sound();targets=[];return}
  if(challengeInput(k,v))return;
  if(k==='More'){planPage=(planPage+1)%heldPlan.pages;return}
- if(k==='Skip'){if(lesson>=G2){lesson=steps.length;selection(0);info=goal(s)}else{skipOpening();lesson=G2;replay=false;sel=0;mode='';update()}targets=[]}
+ if(k==='Skip'&&COLD){leaveCold();return}
+ if(k==='Skip'){if(lesson>=G2){lesson=steps.length;selection(0);info=goal(s)}else{skipOpening();lesson=G2;replay=false;sel=meta().me;mode='';update()}targets=[]}
  else if(k==='Explain'){guide=2;targets=[]}
  else if(k==='Dismiss'){guide=0;targets=[];zoom=1;pan=[0,0];info='Defeat every raider. Keep at least one shield.';update()}
  else if(k==='Pause')modal='Paused';
@@ -5005,6 +5058,8 @@ function input(a,b,forced){idle36=t;
  if(tut()&&entry()[2]==='tile'){
  let q=entry()[3],[px,py]=P(q),unit=at(s,q);
  if(Math.abs(u-px)<(unit?35:27)&&v<=py+17&&v>=py-(unit?height[unit.k]:24))p=q
+ }else if(tut()&&entry()[2]==='pick'){
+ const q=entry()[7].picks.find(q=>{const [px,py]=P(q),unit=at(s,q);return Math.abs(u-px)<(unit?46:36)&&v<=py+24&&v>=py-(unit?height[unit.k]:44)});if(q)p=q
  }else if(!tut()&&!boardOnly&&!(p&&itemAt(s,p))&&!at(s,p)&&!choices(s,sel,mode,first).includes(p)){
  let actor=alive(s).find(a=>{let [x,y]=midway(a);return Math.abs(u-x)<(a.tail?48:29)&&v<y&&v>y-height[a.k]});
  if(actor)p=actor.p
@@ -5117,7 +5172,7 @@ cv.addEventListener('wheel',e=>{
 function loop(ms){
  requestAnimationFrame(loop);
  if(document.hidden||!viewport)return;
- const live=introStart!==null||meet||victoryAt!==null&&ms/1000-victoryAt<1.6||lossAt!==null&&ms/1000-lossAt<.6||busy||fingers.size||ms<wakeUntil;
+ const live=introStart!==null||meet||victoryAt!==null&&ms/1000-victoryAt<1.6||lossAt!==null&&ms/1000-lossAt<.6||COLD||busy||fingers.size||ms<wakeUntil;
  if(modal&&!live)return;
  if(ms-last<(live?15:fast?100:32))return;
  const start=performance.now();last=ms;
@@ -5133,9 +5188,9 @@ function loop(ms){
 }
 const yardType=document.fonts?[document.fonts.load('40px "Lilita One"'),document.fonts.load('800 40px Nunito')].map(p=>p.catch(()=>{})):[];
 Promise.all(yardType.concat(Object.entries(assets).map(([k,v])=>new Promise((res,rej)=>{const im=img[k]=new Image;im.onload=res;im.onerror=rej;im.src=v})))).then(()=>{cleanMaeve36();
- document.querySelector('aside').hidden=true;update();bootSave(document.documentElement.dataset.battle);
+ document.querySelector('aside').hidden=true;update();if(!COLD)bootSave(document.documentElement.dataset.battle);
  if(linkedGame()&&Array.isArray(window.parent.battlePrefs))[muted,fast,swift,comboTips=true]=window.parent.battlePrefs;
- if(!recovering)start33(performance.now()/1000);
+ if(COLD){t=performance.now()/1000;startCold()}else if(!recovering)start33(performance.now()/1000);
  resizeView();ready=true;wake();requestAnimationFrame(loop)
 }).catch(err=>{console.warn(err);document.querySelector('aside').textContent='Please open the downloaded file in your browser.'});
 
