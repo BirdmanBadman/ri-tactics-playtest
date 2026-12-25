@@ -3414,8 +3414,8 @@ function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  const k=Math.min(1,300/sh),w=Math.round(sw*k),h=Math.round(sh*k),m=8,make=()=>{const q=document.createElement('canvas');q.width=w+2*m;q.height=h+2*m;return q};
  const flat=(col)=>{const q=make(),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,q.width,q.height);return q};
  d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),cool=flat('#a9d2f7'),warm=flat('#ffdf9c');
- for(let i=0;i<20;i++)g.drawImage(dark,5.4*Math.cos(i*Math.PI/10),5.4*Math.sin(i*Math.PI/10));
- g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6);
+ const soft=typeof mood36!=='undefined',o=soft?3.6:5.4;for(let i=0;i<20;i++)g.drawImage(dark,o*Math.cos(i*Math.PI/10),o*Math.sin(i*Math.PI/10));
+ if(!soft){g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6)}else{g.globalAlpha=.55;g.drawImage(cool,0,-2.2)}
  d.m=m/h;cutouts.set(id,d);return d
 }
 // Same place and size as the figure that goes on top of it.
@@ -3430,8 +3430,8 @@ function calmGround(picture,extra){
   c.save();c.translate(0,2*H-2);c.scale(1,-1);c.drawImage(picture,0,0,900,H);c.restore();c.drawImage(picture,0,0,900,H);extra?.();
   const e=(p,dx,dy)=>{const [x,y]=P(p);return [x+dx,y+dy]},[n,r,b,l]=stoneYard?['I1','I8','A8','A1']:['A1','H1','H8','A8'],q=[e(n,0,-46),e(r,55,0),e(b,0,46),e(l,-55,0)];
   const fill=()=>{c.beginPath();for(const [x,y] of q)c.lineTo(x,y);c.closePath();c.fill()};
-  c.globalCompositeOperation='saturation';c.globalAlpha=.16;c.fillStyle='#808080';fill();
-  c.globalCompositeOperation='soft-light';c.globalAlpha=.42;c.fillStyle='#fff0d2';fill();c=keep;calmed=d
+  if(typeof mood36==='undefined'){c.globalCompositeOperation='saturation';c.globalAlpha=.16;c.fillStyle='#808080';fill();
+  c.globalCompositeOperation='soft-light';c.globalAlpha=.42;c.fillStyle='#fff0d2';fill()}c=keep;calmed=d
  }
  c.drawImage(calmed,0,0,900,1.5*H)
 }
@@ -3542,6 +3542,76 @@ function brightRecap(won){
  key(link?yard||typeof wardYard!=='undefined'?'Continue the story':'Travel to Limerick':won?'Play again':'Try again',link?'Travel':'Again',1116,'#efa841','#29190c');
  key(link?'Play again':'Tutorial',link?'Again':yard?'Restart':'Restart tutorial',1228,'#254b63','#fff2d6')
 }
+// Real light on the figures. A place or a battle with a "mood" gives every figure the light it is standing in:
+//  relief36   how round a drawing is, as a small height map
+//  lit36      one picture of a figure, painted three ways: `base` in the cold light of the sky, and `key` for a fire on its left or its right,
+//             where the fire brightens the figure's own colours (nothing milky is laid over it) and runs along its edge
+//  cast36     its shadow, thrown away from a light          wet36   what the wet ground shows of it
+function relief36(im,sx,sy,sw,sh,gh=88){
+ const gw=Math.max(8,Math.round(gh*sw/sh)),m=5,W=gw+2*m,H=gh+2*m,d=document.createElement('canvas');d.width=W;d.height=H;const g=d.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,gw,gh);
+ const px=g.getImageData(0,0,W,H).data,mask=new Float32Array(W*H);for(let i=0;i<mask.length;i++)mask[i]=px[i*4+3]>110?1:0;
+ const blur=(a,r)=>{for(let pass=0;pass<2;pass++)for(const [n,len,step,row] of [[H,W,1,W],[W,H,W,1]]){const b=new Float32Array(a.length);for(let j=0;j<n;j++){let sum=0;const o=j*row;for(let i=-r;i<len;i++){if(i+r<len)sum+=a[o+(i+r)*step];if(i-r-1>=0)sum-=a[o+(i-r-1)*step];if(i>=0)b[o+i*step]=sum/(2*r+1)}}a=b}return a};
+ const deep=new Float32Array(mask.length),lum=new Float32Array(mask.length);
+ for(const r of [2,5,10]){const b=blur(mask,r);for(let i=0;i<deep.length;i++)deep[i]+=Math.max(0,b[i]-.42)*r}
+ // the painting's own lights and darks say where folds, quills and armour stand out
+ for(let i=0;i<deep.length;i++)lum[i]=mask[i]?(px[i*4]*.3+px[i*4+1]*.59+px[i*4+2]*.11)/255:0;const soft=blur(lum,4),keep=blur(mask,4);
+ for(let i=0;i<deep.length;i++)deep[i]=mask[i]?Math.sqrt(deep[i])*5.4+(lum[i]-soft[i]/Math.max(.2,keep[i]))*4.6:0;
+ return {W,H,m,gw,gh,h:blur(deep,1)}
+}
+const lits36=new Map;
+function lit36(id,im,sx,sy,sw,sh,mood,tall=460){
+ const name=mood.id+'/'+id;let d=lits36.get(name);if(d)return d;
+ const k=Math.min(1,tall/sh),w=Math.max(2,Math.round(sw*k)),h=Math.max(2,Math.round(sh*k)),make=(a=w,b=h)=>{const q=document.createElement('canvas');q.width=a;q.height=b;return q},R=relief36(im,sx,sy,sw,sh),{W,H,m,gw,gh}=R,fit=[-m*w/gw,-m*h/gh,W*w/gw,H*h/gh];
+ const pen=q=>{const g=q.getContext('2d');g.imageSmoothingQuality='high';return g},put=g=>g.drawImage(im,sx,sy,sw,sh,0,0,w,h);
+ const map=fn=>{const q=make(W,H),g=q.getContext('2d'),o=g.createImageData(W,H),D=o.data,z=R.h;for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,nx=(z[i-1]-z[i+1])/2,ny=(z[i-W]-z[i+W])/2,n=Math.hypot(nx,ny,1),c=fn(-nx/n,ny/n,1/n,cl((y-m)/gh));D[i*4]=c[0]*255;D[i*4+1]=c[1]*255;D[i*4+2]=c[2]*255;D[i*4+3]=(c[3]??1)*255}g.putImageData(o,0,0);return q};
+ const only=g=>{g.globalAlpha=1;g.globalCompositeOperation='destination-in';put(g);g.globalCompositeOperation='source-over'};
+ // a thin bright line along one side of the outline
+ const line=(dx,dy,col)=>{const q=make(),g=pen(q);put(g);g.globalCompositeOperation='destination-out';g.drawImage(im,sx,sy,sw,sh,dx*h/300,dy*h/300,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,w,h);return q};
+ // --- the cold light: from above, falling away towards the feet
+ const base=make();{const g=pen(base),[a,b]=[mood.sky,mood.low];put(g);g.globalCompositeOperation='multiply';
+  g.drawImage(map((nx,ny,nz,v)=>{const up=cl(.56-.58*ny+.16*nz-.30*Math.max(0,v-.62)/.38);return a.map((q,i)=>b[i]+(q-b[i])*up)}),...fit);only(g);
+  const top=line(1.4,5,mood.edge),e=pen(top),f=e.createLinearGradient(0,h*.45,0,h*.8);f.addColorStop(0,'#000f');f.addColorStop(1,'#0000');e.globalCompositeOperation='destination-in';e.fillStyle=f;e.fillRect(0,0,w,h);  // the sky lights heads and shoulders, not boots
+  g.globalCompositeOperation='lighter';g.globalAlpha=mood.rim??.5;g.drawImage(top,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+ // --- a fire on one side: the figure's own colours, lit
+ const key=[-1,1].map(side=>{const q=make(),g=pen(q);put(g);g.globalCompositeOperation='multiply';g.fillStyle=mood.fire;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-in';
+  g.drawImage(map((nx,ny,nz)=>[1,1,1,cl((side*nx*1.05-ny*.34-nz*.20)*1.55)**1.1]),...fit);only(g);
+  g.globalCompositeOperation='lighter';g.globalAlpha=.85;g.drawImage(line(-side*5,3.2,mood.glint),0,0);g.globalAlpha=.4;g.drawImage(line(-side*11,5,mood.glint),0,0);return q});
+ // --- flat dark shape for the shadow, and the reflection, already faded
+ const dark=make(Math.round(w/3),Math.round(h/3));{const g=pen(dark);g.drawImage(im,sx,sy,sw,sh,0,0,dark.width,dark.height);g.globalCompositeOperation='source-in';g.fillStyle='#04060f';g.fillRect(0,0,dark.width,dark.height)}
+ const wet=make(Math.round(w/3),Math.round(h/3));{const g=pen(wet),a=wet.width,b=wet.height;g.globalAlpha=.34;for(const n of [-4,-1.5,1.5,4])g.drawImage(base,0,n,a,b);g.globalAlpha=1;g.globalCompositeOperation='destination-in';const f=g.createLinearGradient(0,b,0,b*.15);f.addColorStop(0,'#000f');f.addColorStop(.5,'#0007');f.addColorStop(1,'#0000');g.fillStyle=f;g.fillRect(0,0,a,b)}
+ d={base,key,dark,wet};if(lits36.size>90)lits36.delete(lits36.keys().next().value);lits36.set(name,d);return d
+}
+// How strongly each side of somebody standing at (x,y) is lit, and which way the strongest light throws his shadow.
+// A light behind him runs along both edges. `lamps` are {x,y,k:strength,r:reach}.
+function lampsOn36(lamps,x,y,flat=1){
+ let L=0,R=0,sx=0,sy=0,sum=0;for(const l of lamps||[]){const dx=l.x-x,dy=(l.y-y)*flat,d=Math.hypot(dx,dy),f=cl(1-d/l.r);if(f<=0)continue;const a=(l.k??1)*f*f*(3-2*f)*(l.now??1),s=dx/(d+40);L+=a*cl(.52-s*.9);R+=a*cl(.52+s*.9);sx-=a*dx/(d||1);sy-=a*dy/(d||1);sum+=a}
+ const n=Math.hypot(sx,sy)||1;return {L:Math.min(1.25,L),R:Math.min(1.25,R),sum,dir:[sx/n,sy/n]}
+}
+
+// The battles draw light and shade as one picture laid over each figure (form36 in solid.js). With a mood that picture is made here instead:
+// deep night on the far side, and on the near side the figure's own colours lit by the fire, with a bright edge.
+function moodForm36(id,im,sx,sy,sw,sh,mood){
+ const k=Math.min(1,280/sh),w=Math.max(2,Math.round(sw*k)),h=Math.max(2,Math.round(sh*k)),make=(a=w,b=h)=>{const q=document.createElement('canvas');q.width=a;q.height=b;return q},R=relief36(im,sx,sy,sw,sh,72),{W,H,m,gw,gh,h:z}=R,fit=[-m*w/gw,-m*h/gh,W*w/gw,H*h/gh];
+ const pen=q=>{const g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';return g},put=g=>g.drawImage(im,sx,sy,sw,sh,0,0,w,h);
+ const map=(col,fn)=>{const q=make(W,H),g=pen(q),o=g.createImageData(W,H);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,nx=(z[i-1]-z[i+1])/2,ny=(z[i-W]-z[i+W])/2,n=Math.hypot(nx,ny,1);o.data.set([...col,255*cl(fn(-nx/n,ny/n,1/n,cl((y-m)/gh)))],i*4)}g.putImageData(o,0,0);return q};
+ const own=make();{const g=pen(own);put(g);g.globalCompositeOperation='multiply';g.fillStyle=mood.fire;g.fillRect(0,0,w,h);const c2=make();pen(c2).drawImage(own,0,0);g.globalCompositeOperation='lighter';g.globalAlpha=mood.gain;g.drawImage(c2,0,0)}
+ const made=[-1,1].map(side=>{
+  const q=make(),g=pen(q);g.drawImage(map(mood.night,(nx,ny,nz,v)=>mood.depth*cl(.30-side*nx*.62+ny*.42+.36*Math.max(0,v-.6)/.4)),...fit);
+  const lit=make(),e=pen(lit);e.drawImage(own,0,0);e.globalCompositeOperation='destination-in';e.drawImage(map([0,0,0],(nx,ny,nz)=>(side*nx*1.05-ny*.42+nz*.12-.12)*1.7),...fit);g.globalAlpha=.92;g.drawImage(lit,0,0);
+  const rim=make(),f=pen(rim);put(f);f.globalCompositeOperation='destination-out';f.drawImage(im,sx,sy,sw,sh,-side*4*h/260,3*h/260,w,h);f.globalCompositeOperation='source-in';f.fillStyle=mood.glint;f.fillRect(0,0,w,h);g.globalAlpha=.85;g.drawImage(rim,0,0);
+  g.globalAlpha=1;g.globalCompositeOperation='destination-in';put(g);return q});
+ const dark=make(Math.round(w/3),Math.round(h/3)),g=pen(dark);g.drawImage(im,sx,sy,sw,sh,0,0,dark.width,dark.height);g.globalCompositeOperation='source-in';g.fillStyle='#04060f';g.fillRect(0,0,dark.width,dark.height);made.push(dark);return made
+}
+// Round, soft flames: the same fire as the story scenes, from pictures drawn once.
+const flames36=[];
+function flame36(x,y,w,h,seed=1){
+ if(!flames36.length)for(const [a,b,d] of [['255,240,176','255,184,70',.6],['255,150,46','240,84,20',.5]]){const q=document.createElement('canvas');q.width=q.height=48;const g=q.getContext('2d'),v=g.createRadialGradient(24,24,0,24,24,24);v.addColorStop(0,`rgba(${a},1)`);v.addColorStop(.45,`rgba(${b},${d})`);v.addColorStop(1,'rgba(180,30,5,0)');g.fillStyle=v;g.fillRect(0,0,48,48);flames36.push(q)}
+ const R=n=>{const v=Math.sin(n*127.1+seed*31.7)*43758.5453;return v-Math.floor(v)};c.save();c.globalCompositeOperation='screen';
+ const base=flames36[1];c.globalAlpha=.55+.08*Math.sin(t*9+seed);c.drawImage(base,x-w*1.5,y-h*.95,w*3,h*1.35);
+ for(let i=0;i<34;i++){const f=fast?R(i):(t*(.9+.6*R(i*3.1))+R(i*7.7))%1,hot=i%3===0,px=x+(R(i*5.9)-.5)*w*(1-f*.75)+(fast?0:w*.14*Math.sin(t*4.2+i+f*5)*f),py=y-(hot?.6:1)*h*f**.9*(.7+.5*R(i*2.3)),r=w*(hot?.34:.46)*(1-f*.66)*(.6+.4*Math.min(1,f*7));c.globalAlpha=(1-f)**.8*Math.min(1,f*9);c.drawImage(flames36[hot?0:1],px-r,py-r,2*r,2*r)}
+ if(!fast)for(let i=0;i<9;i++){const f=(t*(.22+.09*R(i+50))+R(i*3.3))%1;c.globalAlpha=.9*(1-f)*Math.min(1,f*8);c.fillStyle=i%3?'#ffb35a':'#ff7a2c';c.beginPath();c.arc(x+(R(i+9)-.5)*w+34*f*Math.sin(f*6+i)+26*f*breeze(),y-h*.4-165*f,1.7*(1-f)+.5,0,7);c.fill()}
+ c.restore()
+}
 // Solid figures and 3D effects. Nothing here bends, twists or squashes a figure: a body only moves, hops, flies and lands as one piece.
 //  put36        draws one of the rendered clay effects (art3d/render_effects.py makes them in Blender, pack_effects.py packs them)
 //  form36       works out how round a drawing is, and gives light and shade for either side, plus its own shadow
@@ -3566,6 +3636,7 @@ const forms36=new Map();
 function form36(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  let made=forms36.get(id);if(made)return made;
  const gh=72,gw=Math.max(8,Math.round(gh*sw/sh)),m=5,W=gw+2*m,H=gh+2*m,make=(w,h)=>{const q=document.createElement('canvas');q.width=w;q.height=h;return q};
+ if(typeof mood36!=='undefined'){made=moodForm36(id,im,sx,sy,sw,sh,mood36);forms36.set(id,made);return made}
  const small=make(W,H),g=small.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,gw,gh);
  const px=g.getImageData(0,0,W,H).data,mask=new Float32Array(W*H);for(let i=0;i<mask.length;i++)mask[i]=px[i*4+3]>110?1:0;
  // Blur the outline at three sizes: a thin arm comes out shallow and a barrel chest comes out deep.
@@ -3591,7 +3662,7 @@ function form36(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  made.push(dark);forms36.set(id,made);return made
 }
 // The light comes from the fire, so a figure that turns round is lit on its other side.
-const fireSide36=x=>(stoneYard?(x<460?311:613):typeof gateYard!=='undefined'?760:501)-x;
+const fireSide36=x=>typeof mood36!=='undefined'?mood36.fireAt(x)-x:(stoneYard?(x<460?311:613):typeof gateYard!=='undefined'?760:501)-x;
 function shade36(form,x,y,w,h,from,left,opacity){
  const f=cl(.5+fireSide36(from)/160),k=left?1-f:f;
  c.save();c.globalCompositeOperation='source-over';
