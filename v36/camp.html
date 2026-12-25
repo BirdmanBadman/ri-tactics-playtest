@@ -2658,12 +2658,13 @@ const isOurs=key=>/^(maeve|queen|ride|broc|aoife|donncha|ruairi|puffin|quills|cu
 const ovalAt=(x,y,a,b,fill)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=fill;c.fill()};
 // A painted base under every figure: blue and gold for Roscommon, red for raiders.
 // Drawn once at four times its size, then reused.
+const crest36=key=>typeof knight36!=='undefined'&&!!knight36&&(knight36.who==='pig'?/^(donncha|pig_)/:/^(aoife|act2|step2)/).test(key);
 const stands=new Map;
 function standAt(x,y,ours,k=1){
  let d=stands.get(ours);
  if(!d){
   d=document.createElement('canvas');d.width=440;d.height=300;const g=d.getContext('2d',{willReadFrequently:true}),keep=c;c=g;c.scale(4,4);c.translate(55,34);
-  const a=32,b=18.5,[hi,lo,rim,side]=ours?['#2f5fc4','#16357f','#ffc93c','#8a5a10']:['#cf4a35','#7c1d14','#f0a48c','#2a0d0a'];
+  const a=32,b=18.5,[hi,lo,rim,side]=ours==='knight'?['#fff0b4','#e0972a','#fff8e0','#8a5a10']:ours?['#2f5fc4','#16357f','#ffc93c','#8a5a10']:['#cf4a35','#7c1d14','#f0a48c','#2a0d0a'];
   shadow(c,4,8,a*1.45,b*1.45,.7);ovalAt(0,6.5,a,b,side);ovalAt(0,2,a,b,rim);
   const q=c.createLinearGradient(-a,-b,a,b);q.addColorStop(0,hi);q.addColorStop(1,lo);ovalAt(0,1.6,a-3.4,b-2.3,q);c=keep;stands.set(ours,d)
  }
@@ -2691,9 +2692,10 @@ function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  let d=cutouts.get(id);if(d)return d;
  const k=Math.min(1,300/sh),w=Math.round(sw*k),h=Math.round(sh*k),m=8,make=()=>{const q=document.createElement('canvas');q.width=w+2*m;q.height=h+2*m;return q};
  const flat=(col)=>{const q=make(),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,q.width,q.height);return q};
- d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),cool=flat('#a9d2f7'),warm=flat('#ffdf9c');
+ d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),gold=crest36(id),cool=flat(gold?'#ffcf4a':'#a9d2f7'),warm=flat(gold?'#fff3c4':'#ffdf9c');
  for(let i=0;i<20;i++)g.drawImage(dark,5.4*Math.cos(i*Math.PI/10),5.4*Math.sin(i*Math.PI/10));
  g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6);
+ if(gold){const q=make(),h2=q.getContext('2d',{willReadFrequently:true}),rim=flat('#ffc93c');for(let i=0;i<20;i++)h2.drawImage(rim,7*Math.cos(i*Math.PI/10),7*Math.sin(i*Math.PI/10));h2.drawImage(d,0,0);d=q}
  d.m=m/h;cutouts.set(id,d);return d
 }
 // Same place and size as the figure that goes on top of it.
@@ -3406,7 +3408,7 @@ function edge36(){
 }
 
 // --- big moves -----------------------------------------------------------------------------------------------------------
-const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!',Wagon:'Flattened!',Wagon3:'Strike!','Wall throw':'Heads up!','Over the edge':'Over the edge!','On the cracks':'Mind the gap!',Out:'Out!',Saved:'Got you!'};
+const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!',Wagon:'Flattened!',Wagon3:'Strike!','Wall throw':'Heads up!','Over the edge':'Over the edge!','On the cracks':'Mind the gap!',Out:'Out!',Saved:'Got you!','Straight through':'Straight through!','On watch':'Got him!','Throw a friend':'Up you go!','Long throw':'Long throw!'};
 function stage36(e,links=[],count=0){
  if(fast||!e)return;
  const key=art[s.u[e.id]?.k],m=e.m,cut=e.counterId>=0,moment=cut?'Crosscut':m;

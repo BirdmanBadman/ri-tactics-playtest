@@ -254,6 +254,8 @@ function tapsToTalk(){
 }
 const query=new URLSearchParams(location.search),opened=+query.get('scene');
 // Test links: ?yard opens the Training Yard and ?puzzles its puzzles, with every lesson unlocked.
+// ?knight=pig.far (or pig.friend, heron.through, heron.watch) starts with that knight, for testing (knights.html).
+{const [who,power]=(query.get('knight')||'').split('.');if(['pig','heron'].includes(who)&&power)(save.flags||(save.flags={})).knight={who,power}}
 if(query.has('yard')||query.has('puzzles')){openYard(query.has('puzzles')?'puzzles':'yard')}else if(opened>=1&&opened<=scenes.length){launch(opened-1)}else
 home();
 </script></html>

@@ -110,9 +110,10 @@ function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  let d=cutouts.get(id);if(d)return d;
  const k=Math.min(1,300/sh),w=Math.round(sw*k),h=Math.round(sh*k),m=8,make=()=>{const q=document.createElement('canvas');q.width=w+2*m;q.height=h+2*m;return q};
  const flat=(col)=>{const q=make(),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,q.width,q.height);return q};
- d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),cool=flat('#a9d2f7'),warm=flat('#ffdf9c');
+ d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),gold=crest36(id),cool=flat(gold?'#ffcf4a':'#a9d2f7'),warm=flat(gold?'#fff3c4':'#ffdf9c');
  for(let i=0;i<20;i++)g.drawImage(dark,5.4*Math.cos(i*Math.PI/10),5.4*Math.sin(i*Math.PI/10));
  g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6);
+ if(gold){const q=make(),h2=q.getContext('2d',{willReadFrequently:true}),rim=flat('#ffc93c');for(let i=0;i<20;i++)h2.drawImage(rim,7*Math.cos(i*Math.PI/10),7*Math.sin(i*Math.PI/10));h2.drawImage(d,0,0);d=q}
  d.m=m/h;cutouts.set(id,d);return d
 }
 function drawCutout(d,x,y,w,h){const m=d.m*h;c.drawImage(d,x-m,y-m,w+2*m,h+2*m)}
@@ -265,6 +266,7 @@ function perform(f){
 function pictureOf(f){
  const id=f.id;
  if(f.pic)return [f.pic,1];
+ if(id==='maeve'&&f.pose)return [fireCell('maeve',f.pose),1];
  if(id==='maeve'&&!f.back){const n=f.moving?4+Math.floor(f.step)%4:f.wave&&t<f.wave?[13,13,14,14,13][Math.floor((t*6)%5)]:Math.sin(t*1.1+1)>.985?1:0;return [fireCell('maeve',n),1]}
  if(f.camp)return [fireCell(id,perform(f)),SEATED[id]];
  if(f.moving){const row=f.back?2:id==='hedgehog'?0:1,k=Math.floor(f.step)%4;return [cell(id+'_'+row+k)||cell(id+'_2'+k),row===2?(f.id==='pig'||f.id==='maeve'?1:1):1]}
@@ -280,8 +282,10 @@ function drawFigure(f,place){
  shadow(c,f.x+w*.03,f.y+h*.012,w*.52*lift,h*.105*lift,.62*(f.alpha??1));
  c.save();c.globalAlpha=f.alpha??1;c.translate(f.x,f.y+h*.03-z);if(turn<0)c.scale(-1,1);const b=fast||f.moving?1:1+.009*Math.sin(t*1.8+f.seed);c.scale(b,b);
  if(place.edge&&d.key)c.globalAlpha=(f.alpha??1)*place.edge,drawCutout(cutout(d.base,d),-w/2,-h,w,h),c.globalAlpha=f.alpha??1;
+ if(d.key&&isSworn(f))goldRim(d,w,h);
  c.drawImage(d,-w/2,-h,w,h);
  if(d.key&&!f.moving){const li=nearestLight(place,f),form=form36(d.key,d),k=li>=f.x!==turn<0?1:0;c.globalAlpha=(f.alpha??1)*(place.form??.8);c.drawImage(form[k],-w/2,-h,w,h)}
+ if(d.key&&stage.oath?.glow&&(f.sworn||f.chosen)){c.globalAlpha=1;lightUp(d,w,h,stage.oath.glow)}
  c.restore()
 }
 const SIT={pig:1.0,rooster:1.02,heron:1.1,broc:1.0,hedgehog:.82,maeve:.93};
@@ -344,8 +348,9 @@ function drawPlace(){
  p.behind?.();
  for(const f of stage.fires||p.fires||[])if(f.w>=20&&!f.front)flameAt(f.x,f.y,f.w,f.h,f.x);
  const order=stage.people.slice().sort((a,b)=>a.y-b.y);let fronts=(p.front||[]).slice().sort((a,b)=>a.y-b.y);
+ stage.oath?.under?.();if(stage.oath?.rays){const f=stage.people.find(f=>f.sworn||f.chosen);if(f)raysAt(f.x,f.y-p.size(f.y)*.5,p.size(f.y)*2.1,stage.oath.rays)}
  for(const f of order){while(fronts.length&&fronts[0].y<f.y)cover(fronts.shift(),p);drawFigure(f,p)}for(const q of fronts)cover(q,p);
- p.over?.();
+ stage.oath?.draw?.();p.over?.();
  for(const f of stage.fires||p.fires||[])if(f.w<20||f.front)flameAt(f.x,f.y,f.w,f.h,f.x);
  for(const q of p.smoke||[])smokeAt(q.x,q.y,q.n,q.s,q.rise,q.c,q.a);
  for(const q of p.embers||[])embersAt(q.x,q.y,q.w,q.rise,q.n);
@@ -396,7 +401,7 @@ function menuButton(x,y){clayStrip(x,y,86,90,'#254b63',6);c.fillStyle='#fff2d6';
 function hit(x,y,w,h,k){const x0=(W/U-900)/2;targets.push({x:(x+x0)*U,y:y*U,w:w*U,h:h*U,k})}
 function button(x,y,w,h,label,k,lit=false,small){const col=lit?'#29190c':'#fff2d6';clayStrip(x,y,w,h-6,lit?'#efa841':'#254b63',lit?8:6);type32(label,x+w/2,y+(small?h*.34:h/2)-3,small?37:36,col,w-36);if(small)type32(small,x+w/2,y+h*.7,29,lit?'#4a2c10':'#b9cdd2',w-36);hit(x,y,w,h,k)}
 function drawAsk(){
- if(!ask)return;const x0=(W/U-900)/2,n=ask.options.length,bh=ask.options.some(o=>o.hint)?118:102,rows=ask.text?rowsOf(ask.text,760,38):[],hh=rows.length*46+(rows.length?34:20),h=hh+n*(bh+10)+26,k=fast?1:ease((t-ask.at)/.22),y=uh-h-14+60*(1-k);
+ if(!ask)return;if(ask.paint)return ask.paint();const x0=(W/U-900)/2,n=ask.options.length,bh=ask.options.some(o=>o.hint)?118:102,rows=ask.text?rowsOf(ask.text,760,38):[],hh=rows.length*46+(rows.length?34:20),h=hh+n*(bh+10)+26,k=fast?1:ease((t-ask.at)/.22),y=uh-h-14+60*(1-k);
  c.save();c.globalAlpha=.5*k;c.fillStyle='#05060c';if(ask.dim)c.fillRect(0,0,W,H);c.globalAlpha=k;c.scale(U,U);c.translate(x0,0);clayStrip(18,y,864,h,'#c39a45',7);clayStrip(27,y+8,846,h-16,'#0b242c',5);
  rows.forEach((r,i)=>type32(r,450,y+46+46*i,38,'#ffda78',790));ask.options.forEach((o,i)=>button(52,y+hh+i*(bh+10),796,bh,o.label,'opt'+i,o.lit,o.hint));c.restore()
 }
@@ -510,6 +515,19 @@ function paintStory(){
 }
 let last=0;
 function frame(ms){requestAnimationFrame(frame);if(window.HOLD||window.riHold||document.hidden){last=ms;return}const dt=Math.min(.05,(ms-last)/1000);if(ms-last<14)return;last=ms;tickStory(dt);paintStory()}
+// Maeve's first knight (chosen before dawn, at the start of scene 4). The choice lives in the story's flags as
+// knight:{who:'pig'|'heron',power}. A knight has 2 more health and one new power, in the Postern, the Outer Ward and the East Gate.
+// The Training Yard, its puzzles and anything played without a choice carry on exactly as before.
+const POWERS36={
+ pig:[{id:'far',name:'Long Throw',line:'Throws a raider 3 tiles. No Rally needed.'},{id:'friend',name:'Throw a Friend',line:'Throws a friend 3 tiles, over anybody. They still get their turn.'}],
+ heron:[{id:'through',name:'Straight Through',line:'Arrow hits every raider in the line.'},{id:'watch',name:'On Watch',line:'Watch a line. The first raider to step on it is shot and pinned.'}]
+};
+const knight36=(()=>{
+ let k=null;try{k=typeof testKnight36!=='undefined'?testKnight36:document.documentElement.dataset.school?null:window.testKnight||window.parent.riFlags?.knight}catch{}
+ return POWERS36[k?.who]?.some(p=>p.id===k.power)?k:null
+})();
+const knows36=power=>knight36?.power===power,FAR36=3;
+const sworn36=u=>!!knight36&&(typeof stoneYard!=='undefined'&&stoneYard?knight36.who==='pig'&&u?.id===2:u?.k===(knight36.who==='pig'?8:2));
 // ---------------------------------------------------------------- the places
 // tile (x, y) of the story game's own floor plan, as a point on its painting
 function planOf(id){
@@ -738,6 +756,84 @@ async function fallTarbh(first){
  await block(async()=>{const s0=t;while(t-s0<.62&&!skip){stage.fallen=-900*(1-((t-s0)/.62)**2);await sleep(16)}});stage.fallen=0;stage.flash=-9;quake(2.6,3.2);hiss('storm',.3,.7);hiss('stone',.35,.5,.06);hiss('wood',.3,.3,.2);
  for(const f of stage.people)f.hop=t+.05;puff(700,540,300,24,3.6,.85);puff(560,560,170,12,3,.6);puff(880,560,190,12,3.2,.6);embersAt;await sleep(1500);await say([first]);PLACES.ruin.done=1
 }
+// ---------------------------------------------------------------- the first knight: before dawn, after the Midnight Ambush
+// Maeve picks Donncha or Aoife, knights them, and the player picks the first of two powers (knight.js). The battles read flags().knight.
+// Until the knights are painted, the new look is today's figure with a gold edge.
+const goldEdge=new Map;
+function goldRim(d,w,h){
+ let q=goldEdge.get(d.key);if(!q){const m=10;q=canvas2(d.width+2*m,d.height+2*m);q.m=m/d.height;const g=q.getContext('2d'),f=canvas2(q.width,q.height),e=f.getContext('2d');e.drawImage(d,m,m);e.globalCompositeOperation='source-in';e.fillStyle='#ffc93c';e.fillRect(0,0,f.width,f.height);for(let i=0;i<20;i++)g.drawImage(f,6*Math.cos(i*Math.PI/10),6*Math.sin(i*Math.PI/10));goldEdge.set(d.key,q)}
+ const m=q.m*h;c.drawImage(q,-w/2-m,-h-m,w+2*m,h+2*m)
+}
+const isSworn=f=>f.sworn||flags().knight?.who===f.id&&!f.camp;
+const shapes=new Map;
+// one flat, glowing shape of the figure, k from 0 (himself) to 1 (all light)
+function lightUp(d,w,h,k){
+ let q=shapes.get(d.key);if(!q){q=canvas2(d.width,d.height);const g=q.getContext('2d');g.drawImage(d,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fff1b8';g.fillRect(0,0,q.width,q.height);shapes.set(d.key,q)}
+ const was=c.globalAlpha;c.save();c.globalAlpha=was*k;c.shadowColor='#ffc23c';c.shadowBlur=60*k*dpr;c.drawImage(q,-w/2,-h,w,h);c.drawImage(q,-w/2,-h,w,h);c.restore()
+}
+function raysAt(x,y,r,k){
+ if(k<=0)return;c.save();c.translate(x,y);c.globalCompositeOperation='screen';const g=c.createRadialGradient(0,0,r*.05,0,0,r);g.addColorStop(0,`rgba(255,222,130,${.75*k})`);g.addColorStop(.35,`rgba(255,176,60,${.34*k})`);g.addColorStop(1,'rgba(255,140,30,0)');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);
+ if(!fast)c.rotate(t*.16);c.fillStyle=g;for(let i=0;i<12;i++){c.rotate(Math.PI/6);c.beginPath();c.moveTo(0,0);c.lineTo(-r*.075,-r);c.lineTo(r*.075,-r);c.closePath();c.fill()}c.restore()
+}
+// Maeve's greatsword, laid on one shoulder and then the other
+function sword(x,y,turn,len){
+ c.save();c.translate(x,y);c.rotate(turn);const w=len*.062;c.shadowColor='#0009';c.shadowBlur=10*dpr;c.shadowOffsetY=6*dpr;c.fillStyle='#2a1a12';c.beginPath();c.moveTo(-len*.24,-w*.55);c.lineTo(len*.94,-w*1.1);c.lineTo(len*1.03,0);c.lineTo(len*.94,w*1.1);c.lineTo(-len*.24,w*.55);c.closePath();c.fill();c.shadowColor='transparent';
+ const g=c.createLinearGradient(0,-w,0,w);g.addColorStop(0,'#f6fbff');g.addColorStop(.48,'#b9c8d6');g.addColorStop(.52,'#7f91a3');g.addColorStop(1,'#cfdbe6');c.fillStyle=g;c.beginPath();c.moveTo(0,-w*.8);c.lineTo(len*.93,-w*.8);c.lineTo(len,0);c.lineTo(len*.93,w*.8);c.lineTo(0,w*.8);c.closePath();c.fill();
+ c.fillStyle='#7a4a24';c.fillRect(-len*.22,-w*.5,len*.22,w);c.fillStyle='#e8a92e';c.beginPath();c.roundRect(-w*.7,-w*2.6,w*1.4,w*5.2,w*.6);c.fill();c.beginPath();c.arc(-len*.24,0,w*.95,0,TAU);c.fill();c.restore()
+}
+// ---- the two power cards, each with a little board that shows what the power does
+const CELL=100;
+function demo(id,x,y,w,h,a){
+ const who_=id==='far'||id==='friend'?'pig':'heron',k=fast?.72:(a%3.4)/3.4,at_=(i,j)=>[x+38+CELL*(i+.5),y+16+CELL*(j+.5)];
+ clayStrip(x,y,w,h,'#24505a',5);const lit={far:[[4,1]],friend:[[4,1]],through:[[1,1],[2,1],[3,1],[4,1],[5,1]],watch:[[1,1],[2,1],[3,1],[4,1],[5,1]]}[id];
+ for(let j=0;j<2;j++)for(let i=0;i<6;i++){const [a_,b]=at_(i,j),on=lit.some(q=>q[0]===i&&q[1]===j);c.fillStyle=on?'#e8b44a':(i+j)%2?'#a88a68':'#977b5c';c.beginPath();c.roundRect(a_-46,b-46,92,92,13);c.fill();c.fillStyle='#ffffff18';c.fillRect(a_-40,b-42,80,7)}
+ const man=(id_,X,Y,s=1,flip=1,al=1)=>{const r=CAST.cast[id_+'_idle']||CAST.cast[id_],m=id_==='maeve'?[img.fire_maeve,CAST.fire.maeve.rects[0]]:[img.cast,r],[sx,sy,sw,sh]=m[1],hh=128*s,ww=sw*hh/sh;c.save();c.globalAlpha*=al;c.translate(X,Y+36);c.fillStyle='#0005';c.beginPath();c.ellipse(0,0,34,11,0,0,TAU);c.fill();c.scale(flip,1);c.drawImage(m[0],sx,sy,sw,sh,-ww/2,-hh,ww,hh);c.restore()};
+ const foe=(X,Y,z=0,hurt=0)=>{c.save();c.translate(X,Y+36);c.fillStyle='#0005';c.beginPath();c.ellipse(0,0,34,11,0,0,TAU);c.fill();c.translate(hurt?4*Math.sin(t*50)*hurt:0,-z);const [sx,sy,sw,sh]=CAST.cast.officer,hh=112,ww=sw*hh/sh;c.drawImage(img.cast,sx,sy,sw,sh,-ww/2,-hh,ww,hh);c.restore()};
+ const minus=(X,Y,f,s='−2')=>{if(f>0&&f<1){c.save();c.globalAlpha*=1-f*f;type32(s,X,Y-84-30*f,46,'#ffefc2');c.restore()}},shot=(from,to,f)=>{if(f<=0||f>=1)return;const X=lerp(from[0]+20,to[0],f),Y=from[1]-22;c.save();c.lineCap='round';for(const [lw,col] of [[11,'#3a1a08'],[6,'#ffe9b4']]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(X-46,Y);c.lineTo(X,Y);c.stroke()}c.fillStyle='#ffe9b4';c.strokeStyle='#3a1a08';c.lineWidth=3;c.beginPath();c.moveTo(X+17,Y);c.lineTo(X-5,Y-11);c.lineTo(X-5,Y+11);c.closePath();c.fill();c.stroke();c.restore()};
+ const me=at_(0,1),f=cl((k-.22)/.3);
+ if(who_==='pig'){const A=at_(1,1),B=at_(4,1),X=lerp(A[0],B[0],f),z=(id==='far'?120:100)*Math.sin(Math.PI*f);man('pig',...me);
+  if(id==='far'){foe(X,A[1],z)}else{foe(...at_(2,1));foe(...at_(3,1));man('maeve',X,A[1]-z,.8);if(f===1)type32('Your turn!',B[0],B[1]-104,36,'#ffefc2')}}
+ else if(id==='through'){const f_=cl((k-.18)/.3);man('heron',...me,1.05,-1);for(const i of [2,3,5]){const q=at_(i,1),pass=(f_*5.6-i)/5;foe(...q,0,pass>0&&pass<.25&&!fast?1:0);if(f_*5.6>i)minus(...q,cl((k-.18-.3*i/5.6)/.36))}shot(me,[at_(5,1)[0]+50,0],f_)}
+ else{const w_=cl((k-.1)/.22),q=at_(3,1),s_=cl((k-.36)/.12);man('heron',...me,1.05,-1);foe(q[0],lerp(at_(3,0)[1],q[1],ease(w_)),0,s_===1&&k<.56&&!fast?1:0);shot(me,q,s_);if(s_===1){minus(...q,cl((k-.48)/.36));type32('Pinned!',q[0]+112,q[1]-34,36,'#ffefc2')}}
+}
+async function pickPower(id,name){
+ const r=run,list=POWERS36[id];talk=null;const k=await new Promise(done=>{ask={options:[],at:t,done,paint(){
+  const x0=(W/U-900)/2,H_=uh,fit_=Math.min(1,(H_-30)/1300),y0=Math.max(15,(H_-1300*fit_)/2),q=fast?1:ease((t-ask.at)/.3);c.save();c.globalAlpha=.72*q;c.fillStyle='#05060c';c.fillRect(0,0,W,H);c.globalAlpha=q;c.scale(U,U);c.translate(x0+450*(1-fit_),y0);c.scale(fit_,fit_);
+  inkText(name.toUpperCase(),450,52,82,800,'#ffe9b4');type32('Knight of Roscommon   ·   +2 health',450,124,36,'#ffd98c',820);type32('Pick one new power',450,184,40,'#fff2d6',800);
+  list.forEach((p,i)=>{const y=232+i*530;clayStrip(30,y,840,506,'#c39a45',9);clayStrip(40,y+9,820,488,'#0b242c',6);inkText(p.name,450,y+58,58,760,'#ffda78');demo(p.id,112,y+104,676,232,t-ask.at+i*.8);
+   const rows=rowsOf(p.line,470,33);rows.slice(0,3).forEach((s,j)=>type32(s,76,y+(rows.length>2?374:rows.length>1?394:418)+42*j,33,'#fff2d6',480,'left'));const yy=y+374;clayStrip(590,yy,244,96,'#efa841',8);type32('Choose',712,yy+45,40,'#29190c',210);targets.push({x:(x0+450+fit_*(30-450))*U,y:(y*fit_+y0)*U,w:840*fit_*U,h:506*fit_*U,k:'opt'+i})});c.restore()}}});
+ ask=null;alive(r);blip('tap',1);return list[k]
+}
+async function knighting(){
+ const all=['pig','rooster','heron','broc','hedgehog'];delete flags().knight;
+ setStage('camp',[figure('rooster',1085,1120,{camp:1}),figure('broc',235,1075,{camp:1}),figure('hedgehog',300,1560,{camp:1}),figure('pig',560,1060,{camp:1}),figure('heron',860,1090,{camp:1}),figure('maeve',690,1430,{h:1})]);
+ look(690,1120,1.02,true);title('BEFORE DAWN','The morning after','Nobody has gone back to sleep',3.2,84);await fadeTo(0,2500);
+ await say([['Maeve','King John’s letter says three of his knights will meet us at the gate tonight.'],['Ruairí','And what have we got?'],['Maeve','A stew pot, and all of you. It was enough last night.'],['Maeve','But I will not walk up to that gate without a knight of my own.'],['Broc','Which of us, then?']]);
+ stage.still=true;look(700,1040,1.1);
+ const id=await choose('Who will Maeve knight first?',[{id:'pig',label:'Donncha',hint:'Throws people about'},{id:'heron',label:'Aoife',hint:'Shoots from far away'}]),pig=id==='pig',f=who(id),name=pig?'Donncha':'Aoife',me=who('maeve');
+ blip('tap',.8);const X=690,Y=1210;for(const p of stage.people)if(p!==f&&p!==me)p.near=true;
+ // the chosen friend comes to the middle of the camp, and sits low in front of her
+ stage.people.filter(p=>p.id===(pig?'heron':'pig')).forEach(p=>{p.x=pig?985:395;p.y=930});f.chosen=1;f.x=X+95;f.y=Y;f.hop=t;f.face=pig?-1:1;me.x=X-165;me.y=Y+6;me.face=1;if(!skip&&!fast)puff(f.x,f.y,60,7,.8,.35,'#8a5a40');look(X-20,1010,1.42);await sleep(700);
+ stage.still=true;const L=async l=>block(async()=>{for(const q of l){if(skip)break;await line(...q)}talk=null});
+ await L(pig?[['Maeve','Donncha. Put down the drumstick.'],['Donncha','All the way down?'],['Maeve','You held the ropes with nobody behind you. Hold the road for me now.']]:[['Maeve','Aoife. Put the bow down a moment.'],['Aoife','Is it the string again?'],['Maeve','It is not the string. You see further than any of us. See for me now.']]);
+ // the sword: one shoulder, then the other
+ const h=stage.place.size(Y),q=stage.oath={t0:t,glow:0,rays:0};me.pose=11;
+ // the blade stays in her hand: down on the near shoulder, up over the head, down on the far one (behind them)
+ const b=t,hx=me.x+h*.40,hy=Y-h*.60,down=pig?-.02:-.10,up=-1.05,reach=h*.92;let taps=0;
+ const blade=far=>{const a=(t-b)/.9;if(a>3||(a>1.55)!==far)return;const turn=a<.7?lerp(up,down,ease(a/.7)):a<1.1?down:a<1.55?lerp(down,up,ease((a-1.1)/.45)):a<2.05?lerp(up,down-.16,ease((a-1.55)/.5)):down-.16;c.save();c.globalAlpha=Math.min(1,a*6,(3-a)*4);sword(hx,hy,turn,reach);c.restore();
+  if(taps<1&&a>.7){taps=1;hiss('strike',1.7,.10);puff(f.x-h*.1,Y-h*.56,24,6,.6,.55,'#ffd98c')}if(taps<2&&a>2.05){taps=2;hiss('strike',1.9,.12);puff(f.x+h*.1,Y-h*.62,24,6,.6,.55,'#ffd98c')}};
+ q.draw=()=>blade(false);q.under=()=>blade(true);
+ await block(async()=>{await sleep(2750);q.draw=q.under=null;me.pose=null;
+  // all light, then the knight
+  const g=t;hiss('wind',.6,.18);look(X+30,1000,1.55);while(!skip&&!fast&&t-g<1.5){q.glow=ease((t-g)/1.1);q.rays=ease((t-g)/1.5);stage.shake=t+.1;stage.quake=.35*q.glow;await sleep(16)}});
+ stage.oath=q;q.draw=null;me.pose=null;f.camp=0;f.sworn=1;f.face=pig?1:-1;f.h=1.1;q.glow=1;q.rays=1;stage.flash=-9;hiss('roar',.55,.16);hiss('strike',.6,.22);puff(f.x,f.y,150,16,1.5,.5,'#ffd98c');
+ card={at:t,len:3.6,top:'KNIGHT OF ROSCOMMON',big:name,low:'',size:128,y:.17};const g2=t;
+ await block(async()=>{while(!skip&&!fast&&t-g2<.7){q.glow=1-ease((t-g2)/.6);await sleep(16)}q.glow=0;for(const p of stage.people)if(p!==f)p.hop=t+.1;await sleep(2700)});q.glow=0;q.rays=.4;card=null;
+ const power=await pickPower(id,name);flags().knight={who:id,power:power.id};q.rays=.25;look(X,1010,1.3);
+ await L([pig?['Donncha','I would throw the moon off you, my queen. If I could reach it.']:['Aoife','I will keep the watch, my queen. All of it.'],['Ruairí','I have been awake for a month for this.'],['Maeve','Your turn will come, Ruairí. Get some sleep.']]);
+ await fadeTo(1,700);stage.oath=null
+}
+const roadWest=SCENES[4];SCENES[4]=async()=>{await knighting();await roadWest()};
 
 async function start(){
  fit();fast=matchMedia('(prefers-reduced-motion: reduce)').matches;const q=hub()?.battlePrefs;if(q){muted=!!q[0];fast=fast||!!q[1]}

@@ -127,6 +127,19 @@ function actor(id,p,pose,h,hp,total,alpha=1,jump=0,uid=0,anim=null,left=false){
  c.restore()
 }
 
+// Maeve's first knight (chosen before dawn, at the start of scene 4). The choice lives in the story's flags as
+// knight:{who:'pig'|'heron',power}. A knight has 2 more health and one new power, in the Postern, the Outer Ward and the East Gate.
+// The Training Yard, its puzzles and anything played without a choice carry on exactly as before.
+const POWERS36={
+ pig:[{id:'far',name:'Long Throw',line:'Throws a raider 3 tiles. No Rally needed.'},{id:'friend',name:'Throw a Friend',line:'Throws a friend 3 tiles, over anybody. They still get their turn.'}],
+ heron:[{id:'through',name:'Straight Through',line:'Arrow hits every raider in the line.'},{id:'watch',name:'On Watch',line:'Watch a line. The first raider to step on it is shot and pinned.'}]
+};
+const knight36=(()=>{
+ let k=null;try{k=typeof testKnight36!=='undefined'?testKnight36:document.documentElement.dataset.school?null:window.testKnight||window.parent.riFlags?.knight}catch{}
+ return POWERS36[k?.who]?.some(p=>p.id===k.power)?k:null
+})();
+const knows36=power=>knight36?.power===power,FAR36=3;
+const sworn36=u=>!!knight36&&(typeof stoneYard!=='undefined'&&stoneYard?knight36.who==='pig'&&u?.id===2:u?.k===(knight36.who==='pig'?8:2));
 // The Outer Ward: the final battle. Swan has crashed into the ring in the frog machine. Herd raiders into the three lanes in
 // front of him, then fire. Lose Maeve or the machine and it is over. The design is the one agreed in EPISODE_1_PLAN.md
 // ("Final battle design"); the board, the shown enemy plans and the shared abilities are the Midnight Ambush's (camp-rules.js).
@@ -212,11 +225,13 @@ function choices(s,id,m,first){
  if(m==='Tongue')return dirs.map(d=>ray(s,a.p,d,4).at(-1)).filter(p=>{const v=p&&at(s,p);return v&&!friend(v.k)&&dist(p,a.p)>1});
  const near=beside(a).filter(p=>{const v=at(s,p);return v&&!friend(v.k)});
  if(m==='Toss'){
-  const near=beside(a).filter(p=>{const v=at(s,p);return v&&!friend(v.k)&&!tooBig(v.k)});
+  const near=beside(a).filter(p=>{const v=at(s,p);return v&&v!==a&&(friend(v.k)?knows36('friend')&&v.k!==12:!tooBig(v.k))}),pal=first&&friend(at(s,first)?.k??3),far=a.rallied?5:pal||knows36('far')?FAR36:1;
   if(!first)return near;
-  return near.includes(first)?(a.rallied?cells:beside(a)).filter(p=>dist(p,a.p)<=(a.rallied?5:1)&&(open(s,p)||s.rocks.includes(p))):[]
+  return near.includes(first)?cells.filter(p=>p!==a.p&&dist(p,a.p)<=far&&(open(s,p)||!pal&&s.rocks.includes(p))):[]
  }
  if(m==='Pin'&&s.cool>0)return [];
+ if(m==='Watch')return dirs.flatMap(d=>line36(s,a.p,d));
+ if(m==='Arrow'&&knows36('through'))return dirs.flatMap(d=>through36(s,a.p,d).map(v=>v.p)).concat(diagonalShots(s));
  if(a.k===2)return dirs.flatMap(d=>ray(s,a.p,d,6).slice(-1)).filter(p=>{const v=at(s,p);return v&&!friend(v.k)}).concat(m==='Arrow'?diagonalShots(s):[]);
  return near
 }
@@ -227,7 +242,8 @@ function knock(s,v,d,ev){
  if(w){hurt(s,w,1);hurt(s,v,1);ev.bump=true;if(!friend(w.k))ev.combo.push('Collision');return}
  if(open(s,to))v.p=to
 }
-function act(s,id,m,p,first){
+function act(s,id,m,p,first){const was=s.watch&&foes(s).map(u=>[u.id,u.p]),ev=perform36(s,id,m,p,first);shifted36(s,was);return ev}
+function perform36(s,id,m,p,first){
  if(!choices(s,id,m,first).includes(p))throw Error('Invalid '+m+' '+p);
  const a=s.u[id],v=at(s,first||p),ev={id,m,from:a.p,to:p,first,who:v?.id,combo:[]};s.echo=ev.combo;
  if(m==='Move'){ev.route=a.k===12?[p]:paths(s,a.p,3)[p];ev.who=undefined;if(a.k===12&&s.shot&&!a.rallied){s.shot=false;ev.spilt=true}a.p=p;a.moved=true;return ev}
@@ -245,7 +261,10 @@ function act(s,id,m,p,first){
  }
  if(m==='Tongue'){hurt(s,v,1);if(v.hp>0)v.p=step(a.p,dir(a.p,v.p).map((n,i,q)=>q[0]&&q[1]?0:n))||v.p;return ev}
  if(m==='Pin'){v.pin=true;s.cool=3}
- else if(m==='Toss'){const long=dist(a.p,p)>1;if(s.rocks.includes(p)){breakWall(s,p);hurt(s,v,1);ev.collision=true;ev.combo.push('Wall')}v.p=p;if(long)ev.combo.unshift('Rally')}
+ else if(m==='Toss'&&friend(v.k)){v.p=p;if(!v.done)v.rallied=true;ev.combo.push('Throw a friend')}
+ else if(m==='Toss'){const long=dist(a.p,p)>1;if(s.rocks.includes(p)){breakWall(s,p);hurt(s,v,1);ev.collision=true;ev.combo.push('Wall')}v.p=p;if(long)ev.combo.unshift(a.rallied?'Rally':'Long throw')}
+ else if(m==='Watch')s.watch={id:a.id,d:dir(a.p,p)};
+ else if(m==='Arrow'&&knows36('through')){const l=through36(s,a.p,dir(a.p,p)),last=l.at(-1);for(const w of l)hurt(s,w,2);ev.to=last.p;ev.who=last.id;ev.count=l.length;if(l.length>1)ev.combo.push('Straight through')}
  else{hurt(s,v,m==='Impact'?1:2);if(m==='Sword'||m==='Impact')knock(s,v,dir(a.p,p),ev)}
  return ev
 }
@@ -299,11 +318,34 @@ function advance(s,travel){
    const score=b.score-route.length*.8-(route.length>far?12+route.length:0);
    if(!best||score>best.score)best={score,route,d:b.d}
   }
-  const route=best?.route.slice(0,far)||[];e.p=route.at(-1)||start;e.d=best?.d||null;e.ready=!!best&&best.route.length<=far&&(e.k===4||foes(s).filter(o=>claimants.has(o.id)).length<TUNE.strike);if(e.ready)claimants.add(e.id);
+  const route=spot36(s,e,best?.route.slice(0,far)||[]),shot=s.loosed?.id===e.id;e.p=route.at(-1)||start;e.d=best?.d||null;e.ready=!!best&&!shot&&best.route.length<=far&&(e.k===4||foes(s).filter(o=>claimants.has(o.id)).length<TUNE.strike);if(e.ready)claimants.add(e.id);
   if(travel&&route.length)travel[e.id]=[start,...route];
   for(const p of intent(s,e))claimed.add(p)
  }
+ s.watch=null
 }
+// The knight's powers on the shared board (the Outer Ward and the East Gate).
+const missing36=(s,p)=>!p||solid(s,p)||typeof gone==='function'&&gone(s,p);
+function line36(s,p,d,n=6){const out=[];for(let i=1;i<=n;i++){const q=step(p,d,i);if(missing36(s,q))break;out.push(q)}return out}
+// Straight Through: every raider in the line, past friends, as far as a wall.
+const through36=(s,p,d)=>line36(s,p,d).map(q=>at(s,q)).filter((v,i,l)=>v&&!friend(v.k)&&l.indexOf(v)===i);
+// On Watch: s.watch is {id, d}. The line moves with her. A raider who steps, is thrown or is pushed onto it becomes s.loosed.
+function watched36(s,w=s.watch){const a=w&&s.u[w.id];return !a||a.hp<=0||a.away||a.cling?[]:line36(s,a.p,w.d)}
+function spot36(s,e,route){
+ if(!s.watch||e.k===4)return route;
+ const l=watched36(s),i=route.findIndex(p=>l.includes(p));if(i<0)return route;
+ s.loosed={id:e.id,by:s.watch.id};s.watch=null;return route.slice(0,i+1)
+}
+function shifted36(s,was){
+ if(!s.watch||!was)return;const l=watched36(s);
+ for(const [i,p] of was){const v=s.u[i];if(v.hp>0&&v.p!==p&&v.k!==4&&l.includes(v.p)){s.loosed={id:i,by:s.watch.id};s.watch=null;return}}
+}
+function loose36(s){
+ const q=s.loosed;delete s.loosed;if(!q)return null;const v=s.u[q.id],a=s.u[q.by];if(v.hp<=0||a.hp<=0)return null;
+ const ev={id:a.id,m:'Arrow',from:a.p,to:v.p,who:v.id,combo:['On watch'],slid:[],fell:[]};hurt(s,v,2);if(v.hp>0)v.pin=true;return ev
+}
+if(knight36)life[knight36.who==='pig'?8:2]+=2;
+if(knows36('watch'))skills[2].push('Watch');
 
 // A round-scoped opening grants a new line, never a free action.
 function selectArrow(x,y){
@@ -314,6 +356,7 @@ function selectArrow(x,y){
 // Combo names, hints and tips for the Outer Ward.
 function diagonalShots(b){
  const a=b.u[2];if(!a.hp||a.done||!a.rallied)return [];
+ if(knows36('through'))return [[1,1],[1,-1],[-1,1],[-1,-1]].flatMap(d=>through36(b,a.p,d).map(v=>v.p));
  return [[1,1],[1,-1],[-1,1],[-1,-1]].map(d=>ray(b,a.p,d,6).at(-1)).filter(p=>{const v=p&&at(b,p);return v&&!friend(v.k)})
 }
 function pairNames(b,after,id,m,p){return m==='Arrow'&&diagonalShots(b).includes(p)?['Rally','Diagonal shot']:[]}
@@ -323,19 +366,22 @@ function linkTip(b,id,m,q){
  const a=b.u[id];if(a.done)return '';
  if(m==='Rally')return q?RALLIED[at(b,q)?.k]||'':'Move an ally two tiles and boost what they do next.';
  if(a.k===12)return m==='Beam'&&!b.shot?'No shot yet. Stomp or Tongue winds one up.':m==='Beam'?'Pick a side. The shot burns three lanes, friends too.':m==='Tongue'?'Drags a raider in, and winds up a shot.':m==='Stomp'?'Shoves back everyone beside him, and winds up a shot.':b.shot?'Hopping spills the stored shot. Rally him to keep it.':'Swan hops up to 2 tiles, over anyone.';
- if(a.k===8&&m==='Toss')return q?'Pick where they land. Swan’s lanes are best.':a.rallied?'Rallied! Toss reaches 5 tiles.':'Pick a raider beside Donncha. The Commander is too big.';
+ if(a.k===8&&m==='Toss')return q&&friend(at(b,q).k)?'Pick where '+names[at(b,q).k]+' lands. They still get their turn.':q?'Pick where they land. Swan’s lanes are best.':knows36('friend')&&!a.rallied?'Pick a raider or a friend beside Donncha.':knows36('far')&&!a.rallied?'Donncha can throw 3 tiles. 5 with a Rally.':a.rallied?'Rallied! Toss reaches 5 tiles.':'Pick a raider beside Donncha. The Commander is too big.';
+ if(m==='Watch')return 'Pick a line. The first raider to step on it takes 2 and can’t attack.';
+ if(m==='Arrow'&&knows36('through')&&!a.rallied)return 'Your arrow goes through every raider in the line.';
  if(a.k===2&&m==='Pin')return 'Pin stops one attack for a round.';
  if(a.k===2&&m==='Arrow'&&diagonalShots(b).length)return 'Rallied! A diagonal shot is lined up.';
  return ''
 }
 function linkNote(b,after,id,m,p,q){
  const v=at(b,q||p),w=v&&after.u[v.id];
+ if(m==='Toss'&&friend(v.k))return names[v.k]+' lands rallied!';
  if(m==='Beam'){const n=foes(b).filter(u=>after.u[u.id].hp<u.hp).length,hurt=allies(b).filter(u=>after.u[u.id].hp<u.hp);return hurt.length?names[hurt[0].k]+' is in the way!':n>1?n+' with one shot!':'One raider in the lanes'}
  const tags=[...pairNames(b,after,id,m,p,q),...(after.echo||[])].filter(x=>!/Beam/.test(x));
  if(v&&w&&!friend(v.k)&&w.hp>0&&w.p!==v.p&&inLane(after,w.p))return 'Into Swan’s lanes!';
  if(tags.length)return [...new Set(tags)].join(' + ')+'!';
  if(m==='Rally'&&v&&!v.done)return RALLIED[v.k]||'';
- if(m==='Pin')return 'Attack cancelled';if(v&&v.k===4&&['Strike','Sword','Arrow','Impact','Tongue'].includes(m))return 'Armour! Only the beam cracks it';if((m==='Stomp'||m==='Tongue')&&!b.shot)return 'And a shot for next round!';
+ if(m==='Watch')return 'She shoots the first raider to step on it';if(m==='Pin')return 'Attack cancelled';if(v&&v.k===4&&['Strike','Sword','Arrow','Impact','Tongue'].includes(m))return 'Armour! Only the beam cracks it';if((m==='Stomp'||m==='Tongue')&&!b.shot)return 'And a shot for next round!';
  return ''
 }
 function goal(b){
@@ -361,7 +407,7 @@ function idea(b){
   if(!a.moved&&!(a.k===12&&b.shot))for(const go of choices(b,a.id,'Move')){const z=clone(b);act(z,a.id,'Move',go);const score=worth(z)-base-2;if(!best||score>best.score)best={score,id:a.id,go,m:'Move',p:go,first:null,q:null,foe:null,combo:[],base:b}}
   for(const go of spots){
    const y=clone(b);if(go)act(y,a.id,'Move',go);
-   for(const m of skillList(y,y.u[a.id]).filter(m=>m!=='Rally'||!go))for(const p of choices(y,a.id,m))for(const q of ['Toss','Rally'].includes(m)?choices(y,a.id,m,p):[null]){
+   for(const m of skillList(y,y.u[a.id]).filter(m=>m!=='Watch'&&(m!=='Rally'||!go)))for(const p of choices(y,a.id,m).filter(p=>m!=='Toss'||!friend(at(y,p).k)))for(const q of ['Toss','Rally'].includes(m)?choices(y,a.id,m,p):[null]){
     const z=clone(y),e=act(z,a.id,m,q||p,q?p:undefined),v=at(y,p),score=worth(z)-(m==='Beam'?plain(b):base)-(go?.2:0)-(m==='Rally'?.8:0);
     if(m==='Beam'?!shot||score>shot.score:!best||score>best.score){const plan={score,id:a.id,go,m,p,first:q?p:null,q,foe:v&&!friend(v.k)?v.k:null,combo:e.combo,lane:v&&z.u[v.id].hp>0&&inLane(z,z.u[v.id].p),count:e.count,base:b};if(m==='Beam')shot=plan;else best=plan}
    }
@@ -698,7 +744,7 @@ function localLight(a,b){
  return [.22+fire*(.57+flutter)+lamp*(.33+flutter*.5),.108+.09*(1-fire)+lightning*.42]
 }
 function groundFigure(key,a,b,w,h,jump,opacity,left=false,act=null){
- const press=0;let strength=Math.max(.42,1-jump/90);standAt(a,b+3,isOurs(key));
+ const press=0;let strength=Math.max(.42,1-jump/90);standAt(a,b+3,crest36(key)?'knight':isOurs(key));
  c.save();c.globalAlpha=opacity;
  // Soft shadow cast away from the campfire. Contact spots follow each sole.
  c.save();c.translate(a,b+2);
@@ -1056,7 +1102,7 @@ let entrances=null, puppet=null;
 const locationOf=u=>u.tail?mix(u.p,u.tail,.5):P(u.p);
 function clip(e,after){
  let n=e.route?.length||1;
- const lengths={'Redbreast Rush':.92,Beam:1.75,Charge:1.2,Stomp:1.05,Tongue:1.2,Land:1.5,Rout:1.7,Tip:.95,Flee:1.1,Move:.13+.205*n,Rally:.45+.195*n,Advance:.16+.22*n,Arrow:.87,Pin:.87,Impact:.87,Dig:1.36,Mount:.93,Toss:.97,Pounce:.92,Sweep:1.05,Charge:1.03,Pull:.91,'Curl up':.64,Stunned:.4,Rush:.83,Hook:.83,Cleave:.99,Stab:.65,Gnaw:.66,Shot:.84,Bite:.87};
+ const lengths={'Redbreast Rush':.92,Beam:1.75,Charge:1.2,Stomp:1.05,Tongue:1.2,Land:1.5,Rout:1.7,Tip:.95,Flee:1.1,Move:.13+.205*n,Rally:.45+.195*n,Advance:.16+.22*n,Arrow:.87,Pin:.87,Watch:.7,Impact:.87,Dig:1.36,Mount:.93,Toss:.97,Pounce:.92,Sweep:1.05,Charge:1.03,Pull:.91,'Curl up':.64,Stunned:.4,Rush:.83,Hook:.83,Cleave:.99,Stab:.65,Gnaw:.66,Shot:.84,Bite:.87};
  const death=s.u.some(a=>a.hp>0&&after.u[a.id].hp<=0);
  const hit=({Beam:.5,Charge:.6,Stomp:.52,Tongue:.46,Land:.52,Tip:.45,Flee:.7,Cleave:.55,Pounce:.4,Dig:.65,Toss:.69,Sweep:.43,Charge:.67,Pull:.42,Arrow:.62,Impact:.62,Pin:.62,Shot:.62,Crosscut:.49,Hook:.43,Rush:.59,Move:.92,Advance:.88})[e.m]??.46;
  let counterId=-1,interim=null;
@@ -1244,6 +1290,8 @@ function sampleMotion(u){
     if(k>.5)a.face=dst[0]<P(e.first)[0]?-1:1
    }else if(m==='Claw'){
     pose(timedKeys(k,[[0,0],[.13,1],[.405,2],[.54,3],[.8,0]]))
+   }else if(role===2&&m==='Watch'){
+    pose(timedKeys(k,[[0,0],[.1,1],[.32,2],[.9,0]]));a.p=start;a.z=0
    }else if(role===2&&['Arrow','Pin','Impact'].includes(m)){
     pose(timedKeys(k,[[0,0],[.1,1],[.32,2],[.65,3],[.88,0]]));a.p=start;a.z=0
    }
@@ -2056,7 +2104,7 @@ function planStrip(b){
  const {now,note,caption,intent}=planFor(b);
  c.save();c.translate(0,-3);box(36,1208,828,146,12,'#102d33');
  tx((mode==='Sword'?'Greatsword':mode)+(['Swap','Shove','Tip','Curl up'].includes(mode)?'':' · '+target),61,1240,29,gold,'Bold','left',252);
- tx(caption,838,1240,30,cream,'Bold','right',505);
+ tx(mode==='Watch'?'2 damage, and no attack':caption,838,1240,30,cream,'Bold','right',505);
  line([[62,1268],[838,1268]],'#426065',2);
  tx('If you end now',61,1299,27,cream,'Body','left',200);
  tx(now.headline,838,1299,31,now.unsafe?hot:mint,'Bold','right',550);
@@ -2131,6 +2179,7 @@ const emblems={
  Hook:'M2 -21 V6 Q1 24 -14 15 Q-22 11 -16 -2 L-9 5 M-4 -21 H9',
  Mount:'M-20 16 L-6 -1 L-2 8 L18 -17 M2 -17 H18 V0',
  'Curl up':'M19 0 A19 19 0 1 1 0 -19 Q20 -19 19 1 Q15 15 2 8 Q-9 2 0 -5',
+ Watch:'M-22 0 Q0 -28 22 0 Q0 28 -22 0 Z M6 0 A6 6 0 1 0 -6 0 A6 6 0 1 0 6 0',
  Next:'M-14 -16 L5 0 L-14 16 M14 -16 V16',
  'Skip scene':'M-20 -16 L-4 0 L-20 16 Z M2 -16 L18 0 L2 16 Z',
  Back:'M-19 0 H19 M-4 -16 L-20 0 L-4 16',
@@ -2455,12 +2504,13 @@ const isOurs=key=>/^(maeve|queen|ride|broc|aoife|donncha|ruairi|puffin|quills|cu
 const ovalAt=(x,y,a,b,fill)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,Math.PI*2);c.fillStyle=fill;c.fill()};
 // A painted base under every figure: blue and gold for Roscommon, red for raiders.
 // Drawn once at four times its size, then reused.
+const crest36=key=>typeof knight36!=='undefined'&&!!knight36&&(knight36.who==='pig'?/^(donncha|pig_)/:/^(aoife|act2|step2)/).test(key);
 const stands=new Map;
 function standAt(x,y,ours,k=1){
  let d=stands.get(ours);
  if(!d){
   d=document.createElement('canvas');d.width=440;d.height=300;const g=d.getContext('2d',{willReadFrequently:true}),keep=c;c=g;c.scale(4,4);c.translate(55,34);
-  const a=32,b=18.5,[hi,lo,rim,side]=ours?['#2f5fc4','#16357f','#ffc93c','#8a5a10']:['#cf4a35','#7c1d14','#f0a48c','#2a0d0a'];
+  const a=32,b=18.5,[hi,lo,rim,side]=ours==='knight'?['#fff0b4','#e0972a','#fff8e0','#8a5a10']:ours?['#2f5fc4','#16357f','#ffc93c','#8a5a10']:['#cf4a35','#7c1d14','#f0a48c','#2a0d0a'];
   shadow(c,4,8,a*1.45,b*1.45,.7);ovalAt(0,6.5,a,b,side);ovalAt(0,2,a,b,rim);
   const q=c.createLinearGradient(-a,-b,a,b);q.addColorStop(0,hi);q.addColorStop(1,lo);ovalAt(0,1.6,a-3.4,b-2.3,q);c=keep;stands.set(ours,d)
  }
@@ -2488,9 +2538,10 @@ function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  let d=cutouts.get(id);if(d)return d;
  const k=Math.min(1,300/sh),w=Math.round(sw*k),h=Math.round(sh*k),m=8,make=()=>{const q=document.createElement('canvas');q.width=w+2*m;q.height=h+2*m;return q};
  const flat=(col)=>{const q=make(),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,q.width,q.height);return q};
- d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),cool=flat('#a9d2f7'),warm=flat('#ffdf9c');
+ d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),gold=crest36(id),cool=flat(gold?'#ffcf4a':'#a9d2f7'),warm=flat(gold?'#fff3c4':'#ffdf9c');
  for(let i=0;i<20;i++)g.drawImage(dark,5.4*Math.cos(i*Math.PI/10),5.4*Math.sin(i*Math.PI/10));
  g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6);
+ if(gold){const q=make(),h2=q.getContext('2d',{willReadFrequently:true}),rim=flat('#ffc93c');for(let i=0;i<20;i++)h2.drawImage(rim,7*Math.cos(i*Math.PI/10),7*Math.sin(i*Math.PI/10));h2.drawImage(d,0,0);d=q}
  d.m=m/h;cutouts.set(id,d);return d
 }
 // Same place and size as the figure that goes on top of it.
@@ -3203,7 +3254,7 @@ function edge36(){
 }
 
 // --- big moves -----------------------------------------------------------------------------------------------------------
-const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!',Wagon:'Flattened!',Wagon3:'Strike!','Wall throw':'Heads up!','Over the edge':'Over the edge!','On the cracks':'Mind the gap!',Out:'Out!',Saved:'Got you!'};
+const said36={Quills:'Into the quills!',Crosscut:'Crosscut!',Wall:'Into the wall!',Ropes:'Into the ropes!',Campfire:'Into the fire!',Stew:'Slippery stew!',Cart:'Flattened!',Collision:'Crash!',Slide:'Slip and slide!',Beam:'Two in one!',Beam3:'Down the lanes!',Stomp:'Stomp!',Cracked:'Armour cracked!',Wagon:'Flattened!',Wagon3:'Strike!','Wall throw':'Heads up!','Over the edge':'Over the edge!','On the cracks':'Mind the gap!',Out:'Out!',Saved:'Got you!','Straight through':'Straight through!','On watch':'Got him!','Throw a friend':'Up you go!','Long throw':'Long throw!'};
 function stage36(e,links=[],count=0){
  if(fast||!e)return;
  const key=art[s.u[e.id]?.k],m=e.m,cut=e.counterId>=0,moment=cut?'Crosscut':m;
@@ -4261,6 +4312,25 @@ async function openScene(){
  }
  scene36=null;fx=null;entrances=null;busy=false;clearStage();s=initial();lesson=0;undo=[];selection(1);update();opened=-9;wake()
 }
+// The watched line, drawn on the floor, and the shot when somebody steps on it.
+function watchMarks36(){
+ const line=watched36(view);if(!line.length)return;const a=view.u[view.watch.id],[dx,dy]=[P(line[0])[0]-P(a.p)[0],P(line[0])[1]-P(a.p)[1]],n=Math.hypot(dx,dy);
+ for(const p of line){mark(p,'#9fe6ff',.2,2);const [x,y]=P(p);c.save();c.translate(x,y);c.transform(dx/n,dy/n,-dy/n*.7,dx/n*.7,0,0);line34([[-9,-10],[5,0],[-9,10]]);c.restore()}
+}
+function line34(pts){line(pts,'#0d2b3a',7);line(pts,'#bff0ff',3.4)}
+async function volley36(){
+ const b=clone(s),e=loose36(b);if(!e){s=b;cache=null;return}
+ busy=true;cache=null;entrances=null;fx=clip(e,b);stage36(fx,['On watch'],0);startShot(fx);voiceAction(fx);
+ await wait(fx.len*1000);finishShot(fx);recordAction(s,b,e.id,'Arrow',['Arrow','On watch']);s=b;cache=null;fx=null;busy=false
+}
+// After the raiders have moved: let them arrive, then shoot whoever crossed the line.
+async function watchTurn36(){
+ const was=sel;while(typeof tour32!=='undefined'&&tour32)await wait(90);busy=true;cache=null;await wait((entrances?.len||0)*1000+120);busy=false;await volley36();selection(was);wake()
+}
+const knightTip36=()=>{
+ const u=s.u.find(v=>friend(v.k)&&sworn36(v)&&v.hp>0);
+ if(u)speak(u.id,POWERS36[knight36.who].find(p=>p.id===knight36.power).name,{far:'I can throw them three tiles now!',friend:'Stand beside me and I’ll throw you over!',through:'Line them up. One arrow will do.',watch:'Give me a line to watch.'}[knight36.power],7)
+};
 
 let guide=0,replay=false;
 let s=initial(),lesson=0,mode='',sel=0,first=null,target=null,peek=null,undo=[],targets=[],errorAt=-10,
@@ -4292,7 +4362,7 @@ function go(){lesson++;update();sound(650,.13,.05,1.31)}
 function projected(){
  const g=meta();let a=g?(entry()[2]==='tile'&&!g.show?null:g.act):target!=null?[sel,mode,target,first]:null;
  if(!a||busy)return s;
- let b=clone(s);act(b,...a);return b
+ let b=clone(s);act(b,...a);if(b.loosed)loose36(b);return b
 }
 function refreshModel(){
  if(cache)return;
@@ -4309,7 +4379,7 @@ async function perform(id,m,p,f=null){
  await wait(fx.len*(1-fx.hit)*1000);finishShot(fx);
  recordAction(s,b,id,m,links.length>1||!links.length?links:[m==='Sword'?'Greatsword':m,...links]);
  if(links.length)b.combos=(s.combos||0)+1;
- const old=s;s=b;cache=null;fx=null;busy=false;
+ const old=s;s=b;cache=null;fx=null;busy=false;if(s.loosed)await volley36();
  if(e.woke!=null&&!tut())speak(e.woke,'Now he’s cross','The hedgehog will fight. Swap him in at the ropes.',6);
  else if(m==='Swap'&&old.u[e.who].fresh)speak(e.who,names[old.u[e.who].k]+' joins in',({8:'Nothing below but fog. Who touched my pot?',9:'That is a long climb. What did I miss?'})[old.u[e.who].k]||'Ready when you are.',4.6);
  
@@ -4325,7 +4395,7 @@ function completeRound(){
  const guided=tut();nextRound();if(guided&&modal==='')go()
 }
 function skipOpening(){
- clearStage();s=clone(initial(easier));lesson=steps.length;guide=0;replay=false;modal='';phase=fx=null;say=null;hint=null;selection(1);info=goal(s)
+ clearStage();s=clone(initial(easier));lesson=steps.length;guide=0;replay=false;modal='';phase=fx=null;say=null;hint=null;selection(1);info=goal(s);knightTip36()
 }
 function nextRound(){
  let old=s.saves,limit=s.u.length,travel={};advance(s,travel);
@@ -4337,7 +4407,7 @@ function nextRound(){
  hint=null;
  if(tut()){sel=0;mode=''}
  info=goal(s)||(s.saves>old?'Blocked arrival. Each allied blocker lost 1 HP.':arrivals(s).length?'Purple + marks where raiders arrive next.':'Defeat every raider. Keep Maeve and Swan standing.');
- sound(440,.48,.06,1.5)
+ sound(440,.48,.06,1.5);if(s.loosed)watchTurn36()
 }
 async function resolve(){
  const chains=predictTurn(s).rows;
@@ -4371,7 +4441,7 @@ function handle(k,q){
  if(k==='tile'&&g.tap===q&&type!=='tile')k=type;
  if(k!==type||val!==null&&val!==q){wrong();return}
  if(type==='End turn')return resolve();
- if(type==='Got it'){lesson++;selection(0);info=goal(s);undo=[];undo=[];sound(650,.13,.05,1.31);return}
+ if(type==='Got it'){lesson++;selection(0);info=goal(s);undo=[];undo=[];knightTip36();sound(650,.13,.05,1.31);return}
  if(type==='tile'&&false)sel=g.me;
  if(g.act)return perform(...g.act);
  go();return
@@ -4434,13 +4504,14 @@ function renderWorld(){
  if(phase){threats.clear();if(!phase.past)for(let h of phase.ev.hits)threats.set(h.p,1)}
  if(!tut()&&!busy&&!boardOnly&&!guide){
  if(!target&&!first&&peek==null&&!s.u[sel].done){}
- if(!target&&peek==null)for(let p of choices(s,sel,mode,first))mark(p,mode==='Move'?blue:mode==='Arrow'&&diagonalShots(s).includes(p)||mode==='Toss'&&first&&inLane(s,p)?mint:gold,.29);
+ if(!target&&peek==null)for(let p of choices(s,sel,mode,first))mark(p,mode==='Move'?blue:mode==='Arrow'&&diagonalShots(s).includes(p)||mode==='Toss'&&first&&!friend(at(s,first)?.k??0)&&inLane(s,p)?mint:gold,.29);
  wardMarks();
  if(hint?.base===s&&!target){const h=hint;c.save();c.shadowColor=gold;c.shadowBlur=14;mark(h.go||h.p,gold,.4,4);c.restore();if(h.go){path(s.u[h.id].p,h.go,gold);if(h.go!==h.p)path(h.go,h.first||h.p,gold)}if(h.q){path(h.first,h.q,gold);mark(h.q,gold,.4,4)}}
  if(target)mark(target,gold,.3);for(const p of body(view.u[sel]))mark(p,gold,.18,3);
  if(first)mark(first,gold,.18);if(peek!=null)mark(view.u[peek].p,gold,.17,4)
  }
  for(const p of (fx?.m==='Crosscut'&&actionTime(fx)>.4?fx.after:view).guard)if(fx?.m!=='Tip'){mark(p,'#ffd877',.3,4);const [x,y]=P(p);for(const n of [-1,1]){line([[x-14,y+11*n],[x+14,y-11*n]],'#27140f',8);line([[x-14,y+11*n],[x+14,y-11*n]],'#ffeeaa',3)}}
+ watchMarks36();
  if(view!==s&&!fx)for(const p of view.slick)if(!s.slick.includes(p))mark(p,'#ff9d4d',.4,3);
  if(view!==s&&!fx&&mode==='Shove')path(cartAt(s),foes(s).find(u=>view.u[u.id].hp<u.hp)?.p||cartAt(view),gold);
  const planned=tour32||phase?.past?[]:emission(),struck=new Set(planned.flatMap(e=>e.tiles));
@@ -4463,7 +4534,7 @@ function renderWorld(){
   const actor=view.u[old.id];if(actor.p===old.p||old.rest&&actor.rest)continue;
   mark(old.p,gold,.07);
   if(!tut()&&(mode==='Move'||mode==='Rally')&&pal(old)){let last=old.p;for(const to of old.k===12?[actor.p]:paths(s,last,3)[actor.p]||[actor.p]){path(last,to,gold);last=to}}
-  else if(pal(old))path(old.p,actor.p,gold);
+  else if(pal(old)&&mode!=='Toss')path(old.p,actor.p,gold);
   else{
    landing36(actor.p,'#7af0d4');const [,m,q]=tut()?meta().act:[0,mode,target],via=m==='Toss'&&q!==actor.p&&q;
    // thrown onto the quills, he bounces off to a free tile beside them
@@ -4582,7 +4653,7 @@ function lower(){
  else if(peek!=null){let e=s.u[peek],ev=evs.find(v=>v.id===peek);text=e.k===7&&!ev.skip?'Rush · '+(ev.tiles.join(' + ')||'Blocked')+' · 2 HP per unit, even raiders. A camp hit costs 1 shield and stops him.':names[e.k]+' at '+e.p+' · '+e.hp+' HP · '+(ev.skip||'Targets '+ev.tiles.join(', '))}
  
 
- else if(!text)text=a.done?'Action spent. Choose another ally or end your turn.':mode==='Move'&&goal(s)||(!choicesList.length?mode==='Toss'&&foes(s).some(v=>tooBig(v.k)&&dist(v.p,a.p)===1)?'The Commander is too big to throw. Try Strike.':'No targets in range. Try another ability.':first?mode==='Rally'?'Choose your ally’s new tile.':'Choose where the raider lands.':({Move:'Choose a blue tile. You can still act after moving.',Sword:'Hit for 2 and push one tile.',Dig:'Pop up under a foe within 4 tiles and push it for 1.',Claw:'Hit a raider beside you for 2.',Arrow:'Hit for 2 in a straight line.',Impact:'Deal 1 and push one tile.',Pin:'Stop one attack for a round.',Rally:'Move an ally up to 2 tiles.',Strike:'Hit a raider beside you for 2.',Toss:'Pick up a raider beside you and throw him.',Crosscut:'Guard two tiles. A raider pushed in loses 3 HP.','Curl up':'Half damage, and biters lose 2 HP.'})[mode]||'');
+ else if(!text)text=a.done?'Action spent. Choose another ally or end your turn.':mode==='Move'&&goal(s)||(!choicesList.length?mode==='Toss'&&foes(s).some(v=>tooBig(v.k)&&dist(v.p,a.p)===1)?'The Commander is too big to throw. Try Strike.':'No targets in range. Try another ability.':first?mode==='Rally'?'Choose your ally’s new tile.':mode==='Toss'&&friend(at(s,first)?.k??3)?'Choose where your friend lands.':'Choose where the raider lands.':({Move:'Choose a blue tile. You can still act after moving.',Sword:'Hit for 2 and push one tile.',Dig:'Pop up under a foe within 4 tiles and push it for 1.',Claw:'Hit a raider beside you for 2.',Arrow:'Hit for 2 in a straight line.',Impact:'Deal 1 and push one tile.',Pin:'Stop one attack for a round.',Rally:'Move an ally up to 2 tiles.',Strike:'Hit a raider beside you for 2.',Toss:'Pick up a raider beside you and throw him.',Crosscut:'Guard two tiles. A raider pushed in loses 3 HP.','Curl up':'Half damage, and biters lose 2 HP.'})[mode]||'');
  if(comboTips&&!busy&&!target&&peek==null&&!boardOnly&&!info)text=linkTip(s,sel,mode,first)||text;
  if(say&&(t>say.until||say.round!==s.round&&!phase))say=null;
  const plan=target&&!busy,who=peek!=null?s.u[peek]:a;if(plan)planStrip(view);
