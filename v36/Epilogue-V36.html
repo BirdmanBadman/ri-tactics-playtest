@@ -12,6 +12,8 @@
 // The mech escape. This page began as a copy of ward.html; the rules are gate-rules.js and what only this battle draws is gate-view.js.
 // wardYard: the shared files treat it like the Outer Ward. gateYard: where it differs.
 const wardYard=true,gateYard=true;
+// The light of this battle: dawn through the gate, and the fire under the floor (light36.js, art/make_gate_light.py).
+const fires16={fireAt:()=>501};
 let img={},cv,c;
 let chapterRecord=[0,0,0];
 function validTotals(v){return Array.isArray(v)&&v.length===3&&v.every(n=>Number.isSafeInteger(n)&&n>=0)}
@@ -825,7 +827,7 @@ function wetSeams(){
 }
 
 function localLight(a,b){
- const fireX=stoneYard?(a<460?311:613):501;
+ const fireX=fires16.fireAt(a);
  const fire=cl(1-Math.hypot(a-fireX,b-356)/965);
  const lamp=cl(1-Math.hypot(a-(stoneYard?462:511),b-(stoneYard?363:795))/210);
  const flutter=fast?0:(flamePulse(fireX)-.55)*.49;
@@ -2665,6 +2667,8 @@ function calmGround(picture,extra){
  }
  c.drawImage(calmed,0,0,900,1.5*H)
 }
+// The light of the fires, a picture of its own laid over the dark ground, so that it can flicker.
+function fireOn36(im){let f=1;if(!fast){f=0;for(const [x] of mood36.fires)f+=flamePulse(x);f=.80+.24*(f/mood36.fires.length)}c.save();c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,f);c.drawImage(im,0,0,900,1600);c.restore()}
 function heartAt(x,y,r,fill,edge){c.save();c.translate(x,y);c.scale(r,r);c.beginPath();c.moveTo(0,.95);c.bezierCurveTo(-1.5,-.05,-1.05,-1.05,-.45,-.95);c.bezierCurveTo(-.15,-.9,0,-.6,0,-.5);c.bezierCurveTo(0,-.6,.15,-.9,.45,-.95);c.bezierCurveTo(1.05,-1.05,1.5,-.05,0,.95);c.closePath();c.lineJoin='round';c.lineWidth=.34;c.strokeStyle=edge;c.stroke();c.fillStyle=fill;c.fill();c.restore()}
 function shieldAt(x,y,r,fill,edge){const p=[[-.95,-.85],[0,-1.1],[.95,-.85],[.8,.3],[0,1.1],[-.8,.3],[-.95,-.85]].map(([a,b])=>[x+a*r,y+b*r]);line(p,edge,r*.36);line(p,fill,1,true)}
 // Health: a heart and a round bar for us, a shield and a pointed bar for them. Anyone unhurt and not involved shows the number alone.
@@ -2892,7 +2896,7 @@ function form36(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
  made.push(dark);forms36.set(id,made);return made
 }
 // The light comes from the fire, so a figure that turns round is lit on its other side.
-const fireSide36=x=>typeof mood36!=='undefined'?mood36.fireAt(x)-x:(stoneYard?(x<460?311:613):typeof gateYard!=='undefined'?760:501)-x;
+const fireSide36=x=>typeof mood36!=='undefined'?fires16.fireAt(x)-x:(stoneYard?(x<460?311:613):typeof gateYard!=='undefined'?760:501)-x;
 function shade36(form,x,y,w,h,from,left,opacity){
  const f=cl(.5+fireSide36(from)/160),k=left?1-f:f;
  c.save();c.globalCompositeOperation='source-over';
@@ -4408,7 +4412,16 @@ function cracks36(){
 function gateGround(){
  if(!gateBack){const im=img.gateback,K=1.2;gateBack=canvas36(900*K,1.5*H*K);const g=gateBack.getContext('2d',{willReadFrequently:true});g.scale(K,K);g.save();g.translate(0,2*H-2);g.scale(1,-1);g.drawImage(im,0,0,900,H);g.restore();g.drawImage(im,0,0,900,H);const q=g.createLinearGradient(0,1430,0,1760);q.addColorStop(0,'#1f0b0a00');q.addColorStop(1,'#1f0b0a');g.fillStyle=q;g.fillRect(0,1430,900,1000)}
  c.drawImage(gateBack,0,0,900,1.5*H);if(!fast)wardFires();
- gateFloor();cracks36();dawn36()
+ pitFire36();gateFloor();cracks36();dawn36()
+}
+// The fire far below. It grows as the floor goes, throws sparks up past the broken edge, and flares when a row comes down.
+function pitFire36(){
+ const down=falling36(),gone=8-s.floor+down.reduce((a,q)=>a+q.k,0),flare=down.length?Math.sin(Math.PI*Math.min(1,down[0].k*1.15)):0,w=fast?1:.90+.07*Math.sin(t*1.7)+.05*Math.sin(t*4.3+1);
+ const a=Math.min(1,(.50+.075*gone+.35*Math.max(0,flare))*w),im=img.gatepit,rise=30*gone;
+ c.save();c.globalCompositeOperation='lighter';c.globalAlpha=a;c.drawImage(im,-60,700-rise*2.2,1020,1200+rise);
+ if(!fast){c.globalAlpha=a*.45;c.translate(450+34*Math.sin(t*.11),1420+16*Math.sin(t*.17));c.scale(-1.12,1);c.drawImage(im,-510,-700-rise*2,1020,1200)}
+ c.restore();
+ if(!fast){c.save();c.globalCompositeOperation='lighter';const n=26+3*Math.round(gone);for(let i=0;i<n;i++){const f=(t*(.10+.10*rnd36(i*3))+rnd36(i*7.7))%1,x=60+780*rnd36(i*1.9)+46*Math.sin(f*5+i);c.globalAlpha=.85*Math.min(1,f*5)*(1-f)**.7;disc(x,1700-1050*f,1.3+2.1*rnd36(i*5)*(1-f*.5),i%3?'#ff9a3c':'#ffd27a')}c.restore()}
 }
 // First light through the arch, with dust turning in it.
 function dawn36(){
@@ -5361,7 +5374,7 @@ function input(a,b,forced){idle36=t;
 }
 
 
-const assets={"ruairi_0":"a/1f57ca55d8de647e.webp","quills_0":"a/6e411cc068d2ea66.webp","curl_0":"a/5619c6e4e5c79cfc.webp","shelter2":"a/8f2984557fe33375.webp","shelterfire":"a/3039c03ad47e30b5.webp","hill2":"a/133351207d0f922d.webp","rubble2":"a/a5dcf1ee52503c86.webp","front2":"a/3a7a9b3afe6e9daf.webp","night2":"a/fa90a834e94d7db5.webp","ember2":"a/b1843fe5a268db2f.webp","morning2":"a/9d4062e2da0fd747.webp","town":"a/59e023987d65b6eb.webp","puffin_0":"a/25b3306eddf29e3b.webp","broc_0":"a/dc7da37377adbbfb.webp","tale_broc":"a/53ba77216cb89754.webp","tale_rooster":"a/b3d02cfd11f0299f.webp","tale_puffin":"a/b604e6eef5b178e0.webp","tale_hedgehog":"a/2c2ac3e1b7ba3dea.webp","tale_swan":"a/0c97ed359afb636d.webp","tale_heron":"a/5c7568c7a7daecb7.webp","tale_maeveback":"a/8152f3c9a5564b3c.webp","tale_heronback":"a/3d6c93c9ba1a84aa.webp","tale_pigsit":"a/5f76737e47ff09b1.webp","tale_heronsit":"a/987cd7e05283342b.webp","tale_maeve":"a/9cd7027d190bc0b6.webp","donncha_0":"a/db5b93687f3c85c3.webp","occl_donncha_0":"a/82ef0673ec357f78.webp","fire_donncha_0":"a/7f31787b44aef97f.webp","sky_donncha_0":"a/c5bd70fcc212e7fd.webp","cards":"a/e623b3e022128ab8.webp","terrainClay":"a/08178baeb21d1305.webp","aoife_2":"a/fd9100b2a7a93c85.webp","aoife_0":"a/ebe6f12ff40bf669.webp","sky_maeve_foot_0":"a/91fe97d5f3878d7a.webp","occl_aoife_0":"a/a10bc88a7f41086e.webp","fire_aoife_0":"a/b3419a31b5e046c1.webp","fire_maeve_foot_0":"a/be72245bbf83743f.webp","fire_aoife_2":"a/e54206e217b76aca.webp","sky_aoife_2":"a/18fa7ff84850cb4c.webp","occl_maeve_foot_0":"a/babce5f2fce661d4.webp","maeve_foot_0":"a/c79d4872aec6898a.webp","occl_aoife_2":"a/7f70e827e304cff2.webp","sky_aoife_0":"a/a96175ed5ae7061d.webp","miniatures":"a/83b2b5e86d7d24ec.webp","allies":"a/b489c4662c1a5e8e.webp","officer_0":"a/46004c58df7b8e68.webp","fire_pikeman_0":"a/d52631c1cfe1f622.webp","fire_wolf_0":"a/052a6102455ad10f.webp","foes":"a/5a9de2414b253639.webp","occl_pikeman_0":"a/af70fb853948e0bf.webp","occl_wolf_0":"a/3d5715ef02f6cb03.webp","pikeman_0":"a/b86ace94ff2485b6.webp","sky_pikeman_0":"a/783ceabc5fe6c693.webp","sky_wolf_0":"a/a84011c39f341736.webp","wolf_0":"a/aff93f0c02942ee8.webp","gate1":"a/570ecfeaede9a358.webp","gate2":"a/22bd08e14a0258b8.webp","gate3":"a/a91c1bf5615518cd.webp","gate4":"a/8680fa483647f023.webp","gate5":"a/6a87fb8c913a51f0.webp","gate6":"a/d091d0f245af1700.webp","gate7":"a/1fb578e2e0f4b2db.webp","gate8":"a/8f1012a61c9dc16e.webp","mech_0":"a/78cfd03baac02093.webp","swanmech_0":"a/14e9fa5581f8883d.webp","swan_0":"a/9b38c436e6806d7c.webp","swan_guard0":"a/6f5c4c97c4826b93.webp","swan_guard1":"a/ac6d76705857a69a.webp","swan_strike0":"a/c795ab821437f8b7.webp","swan_strike1":"a/cd0a7030817f20f0.webp","swan_strike2":"a/4ebfd9b7d1b9bdf2.webp","swan_hit":"a/e0cdbbd85236254c.webp","rig":"a/236884831a73461b.webp","chunks":"a/a7aee768e10bf1e0.webp","hang_maeve0":"a/bd484d2f1d9533bc.webp","hang_maeve1":"a/d59cc708abc68ae6.webp","hang_aoife0":"a/d8839e11264021b1.webp","hang_aoife1":"a/515813b7e1d9c5bc.webp","hang_swan0":"a/13d09bddb3712012.webp","hang_swan1":"a/d1a4b8bffcb24937.webp","swan_idle1":"a/29ca52954d1308f8.webp","swan_idle2":"a/f796bc183a9e503f.webp"};
+const assets={"ruairi_0":"a/1f57ca55d8de647e.webp","quills_0":"a/6e411cc068d2ea66.webp","curl_0":"a/5619c6e4e5c79cfc.webp","shelter2":"a/8f2984557fe33375.webp","shelterfire":"a/3039c03ad47e30b5.webp","hill2":"a/133351207d0f922d.webp","rubble2":"a/a5dcf1ee52503c86.webp","front2":"a/3a7a9b3afe6e9daf.webp","night2":"a/fa90a834e94d7db5.webp","ember2":"a/b1843fe5a268db2f.webp","morning2":"a/9d4062e2da0fd747.webp","town":"a/59e023987d65b6eb.webp","puffin_0":"a/25b3306eddf29e3b.webp","broc_0":"a/dc7da37377adbbfb.webp","tale_broc":"a/53ba77216cb89754.webp","tale_rooster":"a/b3d02cfd11f0299f.webp","tale_puffin":"a/b604e6eef5b178e0.webp","tale_hedgehog":"a/2c2ac3e1b7ba3dea.webp","tale_swan":"a/0c97ed359afb636d.webp","tale_heron":"a/5c7568c7a7daecb7.webp","tale_maeveback":"a/8152f3c9a5564b3c.webp","tale_heronback":"a/3d6c93c9ba1a84aa.webp","tale_pigsit":"a/5f76737e47ff09b1.webp","tale_heronsit":"a/987cd7e05283342b.webp","tale_maeve":"a/9cd7027d190bc0b6.webp","donncha_0":"a/db5b93687f3c85c3.webp","occl_donncha_0":"a/82ef0673ec357f78.webp","fire_donncha_0":"a/7f31787b44aef97f.webp","sky_donncha_0":"a/c5bd70fcc212e7fd.webp","cards":"a/e623b3e022128ab8.webp","terrainClay":"a/08178baeb21d1305.webp","aoife_2":"a/fd9100b2a7a93c85.webp","aoife_0":"a/ebe6f12ff40bf669.webp","sky_maeve_foot_0":"a/91fe97d5f3878d7a.webp","occl_aoife_0":"a/a10bc88a7f41086e.webp","fire_aoife_0":"a/b3419a31b5e046c1.webp","fire_maeve_foot_0":"a/be72245bbf83743f.webp","fire_aoife_2":"a/e54206e217b76aca.webp","sky_aoife_2":"a/18fa7ff84850cb4c.webp","occl_maeve_foot_0":"a/babce5f2fce661d4.webp","maeve_foot_0":"a/c79d4872aec6898a.webp","occl_aoife_2":"a/7f70e827e304cff2.webp","sky_aoife_0":"a/a96175ed5ae7061d.webp","miniatures":"a/83b2b5e86d7d24ec.webp","allies":"a/b489c4662c1a5e8e.webp","officer_0":"a/46004c58df7b8e68.webp","fire_pikeman_0":"a/d52631c1cfe1f622.webp","fire_wolf_0":"a/052a6102455ad10f.webp","foes":"a/5a9de2414b253639.webp","occl_pikeman_0":"a/af70fb853948e0bf.webp","occl_wolf_0":"a/3d5715ef02f6cb03.webp","pikeman_0":"a/b86ace94ff2485b6.webp","sky_pikeman_0":"a/783ceabc5fe6c693.webp","sky_wolf_0":"a/a84011c39f341736.webp","wolf_0":"a/aff93f0c02942ee8.webp","gate1":"a/2388c2cfd378d78c.webp","gate2":"a/29bc3e11b1d7256c.webp","gate3":"a/f20a4d922b355f51.webp","gate4":"a/adb9616995256ab0.webp","gate5":"a/f9da3eae6f2a0aba.webp","gate6":"a/7c0a66241df6a258.webp","gate7":"a/aaaecf4149f6c894.webp","gate8":"a/c5f57bc06b0ced4d.webp","mech_0":"a/78cfd03baac02093.webp","swanmech_0":"a/14e9fa5581f8883d.webp","swan_0":"a/9b38c436e6806d7c.webp","swan_guard0":"a/6f5c4c97c4826b93.webp","swan_guard1":"a/ac6d76705857a69a.webp","swan_strike0":"a/c795ab821437f8b7.webp","swan_strike1":"a/cd0a7030817f20f0.webp","swan_strike2":"a/4ebfd9b7d1b9bdf2.webp","swan_hit":"a/e0cdbbd85236254c.webp","rig":"a/236884831a73461b.webp","chunks":"a/44df5f448ad087fd.webp","hang_maeve0":"a/bd484d2f1d9533bc.webp","hang_maeve1":"a/d59cc708abc68ae6.webp","hang_aoife0":"a/d8839e11264021b1.webp","hang_aoife1":"a/515813b7e1d9c5bc.webp","hang_swan0":"a/13d09bddb3712012.webp","hang_swan1":"a/d1a4b8bffcb24937.webp","swan_idle1":"a/29ca52954d1308f8.webp","swan_idle2":"a/f796bc183a9e503f.webp"};
 cv=document.querySelector('canvas');c=cv.getContext('2d',{alpha:false});guardBaked();
 const fingers=new Map();
 let dragging=false,origin,base,pressed,boardGesture=false,last=-500,wakeUntil=0,ready=false,quality=1,loadSamples=[],lastPreview=-1000;
