@@ -2805,7 +2805,7 @@ function lit36(id,im,sx,sy,sw,sh,mood,tall=460){
  // --- a fire on one side: the figure's own colours, lit
  const key=[-1,1].map(side=>{const q=make(),g=pen(q);put(g);g.globalCompositeOperation='multiply';g.fillStyle=mood.fire;g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-in';
   g.drawImage(map((nx,ny,nz)=>[1,1,1,cl((side*nx*1.05-ny*.34-nz*.20)*1.55)**1.1]),...fit);only(g);
-  g.globalCompositeOperation='lighter';g.globalAlpha=.85;g.drawImage(line(-side*5,3.2,mood.glint),0,0);g.globalAlpha=.4;g.drawImage(line(-side*11,5,mood.glint),0,0);return q});
+  g.globalCompositeOperation='lighter';g.globalAlpha=.85*(mood.line??1);g.drawImage(line(-side*5,3.2,mood.glint),0,0);g.globalAlpha=.4*(mood.line??1);g.drawImage(line(-side*11,5,mood.glint),0,0);return q});
  // --- flat dark shape for the shadow, and the reflection, already faded
  const dark=make(Math.round(w/3),Math.round(h/3));{const g=pen(dark);g.drawImage(im,sx,sy,sw,sh,0,0,dark.width,dark.height);g.globalCompositeOperation='source-in';g.fillStyle='#04060f';g.fillRect(0,0,dark.width,dark.height)}
  const wet=make(Math.round(w/3),Math.round(h/3));{const g=pen(wet),a=wet.width,b=wet.height;g.globalAlpha=.34;for(const n of [-4,-1.5,1.5,4])g.drawImage(base,0,n,a,b);g.globalAlpha=1;g.globalCompositeOperation='destination-in';const f=g.createLinearGradient(0,b,0,b*.15);f.addColorStop(0,'#000f');f.addColorStop(.5,'#0007');f.addColorStop(1,'#0000');g.fillStyle=f;g.fillRect(0,0,a,b)}
@@ -2839,7 +2839,7 @@ function flame36(x,y,w,h,seed=1){
  const R=n=>{const v=Math.sin(n*127.1+seed*31.7)*43758.5453;return v-Math.floor(v)};c.save();c.globalCompositeOperation='screen';
  const base=flames36[1];c.globalAlpha=.55+.08*Math.sin(t*9+seed);c.drawImage(base,x-w*1.5,y-h*.95,w*3,h*1.35);
  for(let i=0;i<34;i++){const f=fast?R(i):(t*(.9+.6*R(i*3.1))+R(i*7.7))%1,hot=i%3===0,px=x+(R(i*5.9)-.5)*w*(1-f*.75)+(fast?0:w*.14*Math.sin(t*4.2+i+f*5)*f),py=y-(hot?.6:1)*h*f**.9*(.7+.5*R(i*2.3)),r=w*(hot?.34:.46)*(1-f*.66)*(.6+.4*Math.min(1,f*7));c.globalAlpha=(1-f)**.8*Math.min(1,f*9);c.drawImage(flames36[hot?0:1],px-r,py-r,2*r,2*r)}
- if(!fast)for(let i=0;i<9;i++){const f=(t*(.22+.09*R(i+50))+R(i*3.3))%1;c.globalAlpha=.9*(1-f)*Math.min(1,f*8);c.fillStyle=i%3?'#ffb35a':'#ff7a2c';c.beginPath();c.arc(x+(R(i+9)-.5)*w+34*f*Math.sin(f*6+i)+26*f*breeze(),y-h*.4-165*f,1.7*(1-f)+.5,0,7);c.fill()}
+ if(!fast)for(let i=0;i<9;i++){const f=(t*(.22+.09*R(i+50))+R(i*3.3))%1;c.globalAlpha=.9*(1-f)*Math.min(1,f*8);c.fillStyle=i%3?'#ffb35a':'#ff7a2c';c.beginPath();c.arc(x+(R(i+9)-.5)*w+34*f*Math.sin(f*6+i)+26*f*(typeof breeze==='function'?breeze():.35),y-h*.4-165*f,1.7*(1-f)+.5,0,7);c.fill()}
  c.restore()
 }
 // Solid figures and 3D effects. Nothing here bends, twists or squashes a figure: a body only moves, hops, flies and lands as one piece.
