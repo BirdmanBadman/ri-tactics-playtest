@@ -875,8 +875,8 @@ SCENES[12]=async()=>{
 // ---------------------------------------------------------------- 1, 4 and 13: stand-ins until Seán's films are made. They have no words of their own.
 // Seán's painted Tarbh walks through the firs with the company's fire on his back (make_tarbh_road.py, art3d/render_woods.py).
 // He is five solid pieces: a body, and four legs that swing at the shoulder and the hip.
-function mist(y,n,a,col,seed){if(lean)return;c.save();for(let i=0;i<n;i++){const x=eye.x-420+((i/n*1.4+t*.006*(1+rnd(i+seed)))%1.4-.2)*840;softBlob(x,y+30*rnd(i*3+seed),130+90*rnd(i),col,a)}c.restore()}
-function woods(im,wide,y,go){const h=wide*im.height/im.width,x0=eye.x-420,first=Math.floor((x0+go)/wide);for(let i=first;i*wide-go<eye.x+420;i++)c.drawImage(im,i*wide-go,y,wide+.6,h)}
+function mist(y,n,a,col,seed){if(lean)return;c.save();const R=Math.max(440,W/coverOf(stage.place)/2+30);n=Math.round(n*R/440);for(let i=0;i<n;i++){const x=eye.x-R+((i/n*1.4+t*.006*(1+rnd(i+seed)))%1.4-.2)*2*R;softBlob(x,y+30*rnd(i*3+seed),130+90*rnd(i),col,a)}c.restore()}
+function woods(im,wide,y,go){const h=wide*im.height/im.width,R=Math.max(440,W/coverOf(stage.place)/eye.z/2+30),first=Math.floor((eye.x-R+go)/wide);for(let i=first;i*wide-go<eye.x+R;i++)c.drawImage(im,i*wide-go,y,wide+.6,h)}
 const STEP={hl:[1.57,.105],hr:[4.71,.115],fr:[0,.125],fl:[3.14,.110]};
 function tarbhOnRoad(cx,y,w,extra){
  const q=TARBH,k=w/q.w,ph=(stage.walked||0)*TAU,im=img.tarbh_road,bob=fast?0:2.6*Math.cos(ph*2+.6),roll=fast?0:.007*Math.sin(ph);
@@ -891,11 +891,11 @@ function flock(){if(fast)return;c.save();c.lineCap='round';for(const b of stage.
 function road(storm){return {pic:'valley',w:1672,h:941,heavy:true,size:()=>100,floor:[0,0,1672,941],weather:storm?'rain':null,glare:.20,sound:storm?[['rain',1,.05,-.2],['wind',.6,.05,.3],['titan',1,.05]]:[['wind',.6,.028,-.3],['night',1,.040,.2],['titan',1,.035]],
  draw(){const go=stage.go||0,flash=lightning();c.drawImage(img.valley,0,0,1672,941);
   if(!storm){const g=waver('candle',5);c.save();c.globalCompositeOperation='screen';softBlob(1395,64,240,'#ffe6b0',.20*g);c.restore()}
-  else{c.save();c.globalCompositeOperation='multiply';c.fillStyle='#8a94b4';c.fillRect(eye.x-460,0,920,941);c.restore();if(flash){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55*flash;c.drawImage(img.valley,0,0,1672,941);c.restore()}}
-  mist(500,7,.10,storm?'#8f9cc0':'#8fb0e8',1);woods(img.woods_mid,900,548,go*.42);{const g=c.createLinearGradient(0,735,0,941);g.addColorStop(0,'#0c181c');g.addColorStop(1,'#060c10');c.fillStyle=g;c.fillRect(eye.x-460,740,920,201)}{c.save();c.globalCompositeOperation='multiply';c.fillStyle='#7f93b4';c.globalAlpha=.75;const g=c.createLinearGradient(0,560,0,640);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#7f93b4');c.fillStyle=g;c.fillRect(eye.x-460,560,920,381);c.restore()}mist(716,7,.17,storm?'#6f7c9e':'#7d9cd8',7)},
+  else{c.save();c.globalCompositeOperation='multiply';c.fillStyle='#8a94b4';c.fillRect(-1200,0,4200,941);c.restore();if(flash){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55*flash;c.drawImage(img.valley,0,0,1672,941);c.restore()}}
+  mist(500,7,.10,storm?'#8f9cc0':'#8fb0e8',1);woods(img.woods_mid,900,548,go*.42);{const g=c.createLinearGradient(0,735,0,941);g.addColorStop(0,'#0c181c');g.addColorStop(1,'#060c10');c.fillStyle=g;c.fillRect(-1200,740,4200,201)}{c.save();c.globalCompositeOperation='multiply';c.fillStyle='#7f93b4';c.globalAlpha=.75;const g=c.createLinearGradient(0,560,0,640);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#7f93b4');c.fillStyle=g;c.fillRect(-1200,560,4200,381);c.restore()}mist(716,7,.17,storm?'#6f7c9e':'#7d9cd8',7)},
  behind(){const flash=lightning();flock();tarbhOnRoad(eye.x+(stage.off||0),822,stage.big||560,storm?.7*flash:0)},
  over(){const go=stage.go||0,flash=lightning();mist(800,6,.10,storm?'#59658a':'#5f7cb8',12);woods(img.woods_mid,1500,655,go*1.25+400);mist(884,6,.13,storm?'#4d587a':'#4f69a4',3);woods(img.woods_near,1900,742,go*2.1);
-  if(storm){c.save();c.globalCompositeOperation='multiply';c.globalAlpha=1-.8*flash;c.fillStyle='#a9b1cc';c.fillRect(eye.x-460,0,920,941);c.restore()}}}}
+  if(storm){c.save();c.globalCompositeOperation='multiply';c.globalAlpha=1-.8*flash;c.fillStyle='#a9b1cc';c.fillRect(-1200,0,4200,941);c.restore()}}}}
 PLACES.road=road(false);PLACES.storm=road(true);
 async function journey(id,from,to,sec,words){
  setStage(id);stage.still=true;stage.walked=.1;stage.go=0;stage.birds=[];stage.off=-520;look(from,480,1,true);let beat_=0;
