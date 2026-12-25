@@ -104,17 +104,17 @@ addEventListener('message',e=>{
  }
  if(menu&&e.source===menu.contentWindow&&e.data?.school==='back')return launch(AFTER[0]);
  if(menu||e.source!==frame.contentWindow)return;
- const kept=e.data?.prefs;if(['home','party'].includes(e.data?.school)&&Array.isArray(kept)&&kept.length===4){window.battlePrefs=kept;keepPrefs()}
+ const kept=e.data?.prefs;if(['home','party'].includes(e.data?.school)&&Array.isArray(kept)&&kept.length>=4){window.battlePrefs=[...kept.slice(0,4),window.battlePrefs[4]!==false];keepPrefs()}
  if(e.data?.school==='home')return home();
  if(e.data?.school==='party')return lookUp();
  if(Number.isInteger(e.data?.story)&&current===7){const i=e.data.story;return i===window.riScene?launch(i):undefined}
  if(e.data?.route!==WIN_ROUTE[current]||!Array.isArray(e.data.prefs)||e.data.prefs.length!==4||!e.data.prefs.every(p=>typeof p==='boolean'))return;
- switching=true;window.battlePrefs=e.data.prefs;keepPrefs();frame.style.opacity=0;
+ switching=true;window.battlePrefs=[...e.data.prefs.slice(0,4),window.battlePrefs[4]!==false];keepPrefs();frame.style.opacity=0;
  setTimeout(()=>current===0&&offerYard()||launch(AFTER[current]),matchMedia('(prefers-reduced-motion: reduce)').matches?0:280)
 });
 let menu=null;
 // What the player chose in Options is kept between visits.
-try{const p=JSON.parse(localStorage.getItem('ri.prefs'));if(Array.isArray(p)&&p.length===4)window.battlePrefs=p}catch{}
+try{const p=JSON.parse(localStorage.getItem('ri.prefs'));if(Array.isArray(p)&&p.length>=4)window.battlePrefs=p}catch{}
 window.battlePrefs??=[false,false,false,true];
 function keepPrefs(){try{localStorage.setItem('ri.prefs',JSON.stringify(window.battlePrefs))}catch{}}
 window.riKeep=keepPrefs;

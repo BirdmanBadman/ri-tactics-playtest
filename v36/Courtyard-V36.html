@@ -2041,7 +2041,7 @@ function sampleMotion(u){
   let grip=mix(start,src,.67);
   a.p=k<.28?mix(start,grip,beat(k,.05,.28)):k<=impact?mix(grip,e.to,beat(k,.28,impact)):mix(e.to,locationOf(b),beat(k,impact,.95));
   a.z=48*beat(k,.055,.28)*(1-beat(k,.28,impact))+(school&&cutting?35:70)*archAt(k,.28,impact)+6*archAt(k,impact,.88);
-  a.turn=sign*.53*archAt(k,.1,impact)
+  a.turn=sign*.53*archAt(k,.1,impact);fly3(a,k,.28,impact,P(e.to)[0]-start[0],P(e.to)[1]-start[1])
  }else if(moving){
   let f=beat(k,m==='Charge'?.37:impact,.93);a.p=mix(start,locationOf(b),f);a.z=(m==='Pull'?4:14)*Math.sin(f*Math.PI)
  }
@@ -2211,6 +2211,7 @@ function performFigure(a,id,pose,uid,x,y,w,h,opacity,left){
  }
  if(a.break31){cutDown36(a,id,pose,x,y,h,opacity,left,uid);return}
  if(!opacity)return;
+ if(a.spin3&&tumble3(a,id,pose,x,y,h,opacity,left)){a.spin3=null;return}
  c.save();c.globalAlpha=opacity;c.translate(x,y+6-a.z);c.rotate(a.turn);if(left)c.scale(-1,1);c.translate(-x,-y-6+a.z);
  if(a.raised!=null){raisedArt(a,x,y)}else if(a.card){
   const extra=allyCards[a.card],enemy=enemyCards[a.card];
@@ -3264,7 +3265,26 @@ function portrait(u,x,y,r){
  else{const height=r*3.35,width=height*picture.width/picture.height;c.drawImage(picture,x-width/2,y-r*.94,width,height)}
  c.restore()
 }
+// Everybody in the fight along the top of the buttons: tap a face to pick them. The ring is their health; a tick means they have finished.
+function teamStrip36(team,u){
+ const y=1306,max=v=>stoneYard?v.max:life[v.k],gap=Math.min(118,(team.length>5?690:640)/team.length),low=v=>v.hp/max(v)<=.34;
+ team.forEach((v,i)=>{
+  const x=80+gap*i,on=v.id===u.id,r=on?41:34,f=cl(v.hp/max(v));c.save();c.translate(x,y);c.scale(r/35,r/35);
+  if(on)disc(0,0,49,'#efa841','#3a1a08',3);disc(0,0,43,'#101a1e');
+  c.lineCap='butt';c.lineWidth=7;c.beginPath();c.arc(0,0,39,-Math.PI/2,-Math.PI/2+Math.PI*2*f);c.strokeStyle=low(v)?'#ff6a4a':v.done?'#5f8f62':'#6fdc63';c.stroke();
+  if(v.done&&!on)c.globalAlpha*=.5;face36(v);c.restore();
+  if(v.done){disc(x+r*.72,y+r*.62,14,'#2d7a4d','#e9ffd8',3);line([[x+r*.72-6,y+r*.62],[x+r*.72-1,y+r*.62+5],[x+r*.72+7,y+r*.62-5]],'#f4ffe4',4)}
+  targets.push({x:x-gap/2,y:y-52,a:x-gap/2,b:y-52,w:gap,h:100,k:'endPick',v:v.id})
+ });
+ const up=stoneYard&&riding(u);type32(up?u.hp+' + '+s.u[1].hp:u.hp+' / '+max(u),862,y,38,low(u)?'#ff9d80':'#fff2d6',128,'right');
+ if(typeof put36==='function'&&img.stat_heart)c.drawImage(img.stat_heart,862-128-(c.font=inkFont(38),0)-36,y-27,54,54)
+}
+function face36(u){
+ const r=33;c.save();c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.clip();const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'#c79856');g.addColorStop(1,'#482b20');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);
+ const im=img[art[u.k]+'_0'];if(im?.width){const h=r*(u.k===10?2.4:3.35),w=h*im.width/im.height;c.drawImage(im,-w/2,-r*.94,w,h)}c.restore()
+}
 function identity(u,label){
+ const team=label!=='Enemy'&&!fx&&!phase&&!(typeof tut==='function'?tut():typeof school!=='undefined'&&school)?(stoneYard?heroes(s):allies(s)):[];if(team.length>1&&team.some(v=>v.id===u.id))return teamStrip36(team,u);
  const y=1311,max=stoneYard?u.max:life[u.k],up=stoneYard&&riding(u);
  portrait(u,76,y,35);
  tx(stoneYard?unitName(u):names[u.k],130,y,42,'#ffdf84','Title','left',282);
@@ -3606,18 +3626,22 @@ function arrow36(from,to,k){
  const [ax,ay]=P(from),[bx,by]=P(to),at=f=>[mixOf(ax,bx,f),mixOf(ay,by,f)-43-19*Math.sin(Math.PI*f)],[x,y]=at(k),[u,v]=at(k+.02),flip=bx<ax;
  shadow(c,x,y+43+19*Math.sin(Math.PI*k),17,5,.6);put36('arrow',x,y,78,{turn:Math.atan2(v-y,Math.abs(u-x)),flip})
 }
+// A small knock in the hand when a blow lands, on phones that can. Options switches it off.
+function buzz36(ms){if(fast)return;try{const p=window.parent.battlePrefs;if(p&&p[4]===false)return;navigator.vibrate?.(ms)}catch{}}
 function contact36(e,k,numbers){
  if(numbers)trail36(e);
  for(const m of e.contacts.marks){
+  if(m.dead&&k<m.at&&typeof warm3==='function')warm3(m);
   if(k<m.at||m.wall)continue;
+  if(!m.felt){m.felt=true;if(!window.HOLD)buzz36(m.dead?34:Math.round(10+14*(m.weight||.5)))}
   const end=e.counterId>=0&&m.at<.74?.74:1;if(k>=end)continue;
   const f=cl((k-m.at)/(end-m.at)),age=t-e.start-m.at*e.len,w=m.weight,[x,y]=m.p,z=m.id<0?22:30,fade=1-beat(f,.72,1),kind=m.id<0?'clod':'gore';
   c.save();c.translate(x,y);
   // chips of clay: each has a shadow, tumbles, and bounces once
-  for(let i=0;i<5+Math.round(w*7);i++){
+  const cut3=m.dead&&typeof stage3!=='undefined'&&stage3();for(let i=0;i<(cut3?4:5+Math.round(w*7));i++){
    const angle=i*2.399+m.id,life=cl(f*(1.1+.08*(i%4))),spread=life*(2-life),r=(13+4*(i%5))*(1+w*.75);
    const a=(Math.cos(angle)+m.dx*.84)*r*spread,b=(Math.sin(angle)*.58+m.dy*.75)*r*spread,q=cl(life/.69),h=z*(1-q)+(10+4*(i%4)+w*12)*4*q*(1-q)+5*archAt(life,.69,1),size=(5+2.4*(i%3))*(.84+w*.5);
-   c.globalAlpha=fade;shadow(c,a,b,size*.6,size*.24,.75);lump36(i%4?kind:'clod',i*3,a,b-h,size,life*1.6)
+   c.globalAlpha=fade;shadow(c,a,b,size*.6,size*.24,.75);lump36(i%4&&!cut3?kind:'clod',i*3,a,b-h,size,life*1.6)
   }
   c.globalAlpha=1;
   if(age<.17)put36('star_'+Math.min(3,Math.floor(age/.042)),-m.dx*7,-z,(50+30*w)*(age<.126?1:1-(age-.126)/.08),{turn:m.id*.7});
@@ -3639,7 +3663,7 @@ function thud36(e,k){
 // A streak of light behind anybody who is thrown or leaps, drawn through the places they have just been.
 function trail36(e){
  if(fast||!['Toss','Pounce','Rush','Charge','Redbreast Rush'].includes(e.m))return;const u=s.u[e.m==='Toss'?e.who:e.id];if(!u||u.hp<=0)return;
- const now=t,pts=[];for(let i=0;i<9;i++){t=now-i*.016;if(t<e.start)break;const a=sampleMotion(u);pts.push([a.p[0],a.p[1]-(a.z||0)-30])}t=now;
+ const now=t,pts=[];for(let i=4;i<14;i++){t=now-i*.016;if(t<e.start)break;const a=sampleMotion(u);pts.push([a.p[0],a.p[1]-(a.z||0)-30])}t=now;
  const gone=pts.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]),0);if(gone<20)return;
  c.save();c.globalCompositeOperation='screen';c.lineCap='round';for(let i=1;i<pts.length;i++){c.globalAlpha=.34*(1-i/pts.length)*Math.min(1,(gone-20)/40);c.lineWidth=40*(1-i/(pts.length+1));c.strokeStyle=pal(u)?'#ffe2a0':'#ffab7a';c.beginPath();c.moveTo(...pts[i-1]);c.lineTo(...pts[i]);c.stroke()}c.restore()
 }
@@ -3724,12 +3748,15 @@ function breakUp36(pic,id,kind,seed,back,pose){
   poly.forEach((p,k)=>{const q=poly[(k+1)%poly.length],edge=(u,v)=>p[u]===q[u]&&(p[u]===v);if(!(edge(0,0)||edge(0,1)||edge(1,0)||edge(1,1)))cuts.push([p,q])});const made_=piece36(pic,poly,cuts,.6);if(made_){made_.at=seeds[i];made.push(made_)}}
  return made
 }
+const fallSound36=kind=>{if(!muted&&typeof playScore==='function'&&!fast)playScore(kind==='burst'||kind==='crack'?[{name:'strike',at:0,rate:.66,gain:.2,pan:0},{name:'chips',at:.09,rate:.7,gain:.16,pan:0}]:[{name:'steel',at:0,rate:1.25,gain:.11,pan:0},{name:'strike',at:.02,rate:.8,gain:.2,pan:0},{name:'cloth',at:.08,rate:.8,gain:.12,pan:0}]);};
 function startFall36(a,id,pose,x,y,h,left,uid){
  const raw=img[id+'_'+pose]||img[id+'_0'];if(!raw)return null;
  // the figure as it stood: its picture with its own light and shade already on it
  const pic=document.createElement('canvas');pic.width=raw.width;pic.height=raw.height;{const g=pic.getContext('2d',{willReadFrequently:true}),lit=form36(id+'_'+pose+'fall',raw);g.drawImage(raw,0,0);g.globalAlpha=.85;g.drawImage(lit[left?0:1],0,0,raw.width,raw.height)}
  const m=fx?.m,mark=fx?.contacts?.marks.find(q=>q.id===uid&&q.dead)||{dx:a.break31.away,dy:0,weight:.6},way=mark.dx<0?-1:1,seed=(uid*7.3+t*3.1)%50;
- const kind=BLUNT36.includes(m)?'burst':SHOT36.includes(m)?'crack':['slash','head','split'][a.break31.kind],bits=breakUp36(pic,id,kind,seed,(way<0)!==left,pose),scale=h/BAKE36;if(!bits.length)return null;
+ const kind=BLUNT36.includes(m)?'burst':SHOT36.includes(m)?'crack':['slash','head','split'][a.break31.kind],scale=h/BAKE36;
+ let solid=null;if(stage3()){let q=pic;if(left){q=document.createElement('canvas');q.width=pic.width;q.height=pic.height;const g=q.getContext('2d');g.translate(q.width,0);g.scale(-1,1);g.drawImage(pic,0,0)}solid={uid,fx,id,born:t,now:t,kind,x,y:y+6,h,scale,left,way,pic:q,seed,z:a.z||0,m,poseKey:id+pose,thud:0};if(begin3(solid,id,left)){falls36.push(solid);if(falls36.length>7)falls36.shift();fallSound36(kind);return solid}}
+ const bits=breakUp36(pic,id,kind,seed,(way<0)!==left,pose);if(!bits.length)return null;
  const f={uid,fx,born:t,now:t,kind,x,y:y+6,h,scale,left,way,pic,seed,z:a.z||0,bits,w:h*pic.width/pic.height,m,thud:0};
  bits.forEach((b,i)=>{ // everything below is in bake units, with up positive
   const s=left?-1:1,mx=(b.cx-b.ox-b.W/2)*s,mz=b.H-(b.cy-b.oy);Object.assign(b,{x:mx,z:mz+f.z/scale,turn:0,vx:0,vz:0,w0:0,gy:0,vy:0,rest:0});const r1=dice36(seed+i*3.7),r2=dice36(seed+i*5.1);
@@ -3740,7 +3767,7 @@ function startFall36(a,id,pose,x,y,h,left,uid){
   else{const ax=mx/60,up=mz/b.H;b.vx=way*(150+170*r1)+ax*150;b.vz=230+430*up*r2+140*r1;b.w0=(r1-.5)*13+way*3;b.vy=(r2-.5)*90}
  });
  if(kind==='crack'){f.body={x:0,z:f.z/scale,turn:0};}
- falls36.push(f);if(falls36.length>7)falls36.shift();if(!muted&&typeof playScore==='function'&&!fast)playScore(kind==='burst'||kind==='crack'?[{name:'strike',at:0,rate:.66,gain:.2,pan:0},{name:'chips',at:.09,rate:.7,gain:.16,pan:0}]:[{name:'steel',at:0,rate:1.25,gain:.11,pan:0},{name:'strike',at:.02,rate:.8,gain:.2,pan:0},{name:'cloth',at:.08,rate:.8,gain:.12,pan:0}]);
+ falls36.push(f);if(falls36.length>7)falls36.shift();fallSound36(kind);
  return f
 }
 const HOLD36=.11,G36=1750;
@@ -3767,6 +3794,7 @@ function runFall36(f){
 }
 const FADE36=[3.1,4.5];
 function drawFall36(f,opacity=1){
+ if(f.solid)return draw3(f,opacity);
  const age=t-f.born,s=f.scale,gone=1-cl((age-FADE36[0])/(FADE36[1]-FADE36[0]));if(gone<=0)return;runFall36(f);c.save();c.globalAlpha=opacity*gone;c.translate(f.x,f.y);
  const flip=f.left?-1:1,order=f.bits.slice().sort((a,b)=>a.gy-b.gy);
  for(const [x,gy,at,k] of f.dust||[]){const q=(t-at)/.5;if(q<1)puff36(x*s,gy*s,q,40+46*k,.7)}
@@ -3803,12 +3831,187 @@ function remains36(){landings36();falls36=falls36.filter(f=>t-f.born<FADE36[1]&&
 // A word over the fallen, stamped like the rest of the lettering: small, quick, and out of the way.
 function koSign36(mark,f){
  const ally=pal(s.u[mark.id]),k=beat(f,.05,.17),out=1-beat(f,.62,.86),z=k<1?1.5-.5*k:1;if(k<=0||out<=0)return;
- c.save();c.globalAlpha=k*out;c.translate(0,-76-10*beat(f,.1,.8));c.scale(z*.5,z*.5);inkText(ally?'FALLEN':'KO!',0,0,ally?58:66,300,ally?'#ff9d80':'#ffd45e');c.restore()
+ c.save();c.globalAlpha=k*out;c.translate(0,-104-12*beat(f,.1,.8));c.scale(z*.44,z*.44);inkText(ally?'FALLEN':'KO!',0,0,ally?58:66,300,ally?'#ff9d80':'#ffd45e');c.restore()
 }
 
 // Starting a battle again throws the fight away, so it takes two taps.
 let sure36=0;
 function restart36(){return sure36>performance.now()?'Sure? Tap again':'Restart battle'}
+// Solid finishing blows. The raider's own drawing is given real thickness the moment he falls, then cut by planes, so every piece is a solid lump of clay
+// with a true cross-section: red clay, a dark skin round it and pale bone in the middle. The pieces turn and land in three dimensions. Nothing bends.
+// Only this moment uses the phone's 3D chip, on one small picture (at most 640 px); once the pieces lie still they are an ordinary picture again.
+// If a phone has no WebGL 2 the flat pieces in finish.js are used instead.
+const PITCH3=.56,CP3=Math.cos(PITCH3),SP3=Math.sin(PITCH3),THICK3=50,SIZE3=window.SIZE3||640;
+let gl3=null;
+function stage3(){
+ if(gl3)return gl3.ok?gl3:null;gl3={ok:false};
+ try{
+  const d=document.createElement('canvas');d.width=d.height=SIZE3;const g=d.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:true,failIfMajorPerformanceCaveat:!window.HOLD&&!window.SOFT3D});if(!g)return null;
+  const vs=`#version 300 es
+in vec3 p;in vec3 n;uniform mat4 M;uniform vec4 V;uniform vec2 S;out vec3 L,N;out vec2 T;void main(){L=p;N=n;T=vec2(p.x/S.x+.5,1.-p.y/S.y);vec4 w=M*vec4(p,1.);gl_Position=vec4((w.x-V.x)*V.z,(w.y-V.y)*V.z,-w.z/1400.,1.);}`;
+  const fs=`#version 300 es
+precision highp float;in vec3 L,N;in vec2 T;uniform mat4 M;uniform vec2 S;uniform vec4 P[7];uniform int k;uniform bool inv;uniform vec3 E;uniform float tear,white,seed;uniform sampler2D A,H;out vec4 o;
+const vec3 l=vec3(-.42,.70,.58);
+float h1(vec3 q){return fract(sin(dot(q,vec3(127.1,311.7,74.7)))*43758.5453);}
+float ns(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float side(vec3 q){float d=-1e5;for(int i=0;i<k;i++)d=max(d,dot(P[i].xyz,q)-P[i].w);return d+tear*(ns(q*.07+seed)-.5);}
+vec2 hh(vec3 q){return texture(H,vec2(q.x/S.x+.5,1.-q.y/S.y)).rg*vec2(${THICK3}.,120.);}
+float dep(vec3 q){return .5-(M*vec4(q,1.)).z/2800.;}
+void main(){
+ bool keep=k==0||(inv?side(L)>0.:side(L)<0.);
+ if(gl_FrontFacing){if(!keep)discard;vec4 a=texture(A,T);float ed=texture(H,T).b,lim=mix(.03,.45,smoothstep(.80,.97,abs(E.z)));if(ed<lim||a.a<.02)discard;
+  vec3 b=a.rgb/max(a.a,.01);if(N.z<0.){vec4 q=texture(A,T,3.6);b=mix(b,q.rgb/max(q.a,.01),.82)*.82;}
+  vec3 n0=normalize(N),n1=normalize(mat3(M)*N);float was=.60+.55*max(0.,dot(n0,l)),is=.60+.55*max(0.,dot(n1,l));b*=clamp(is/was,.5,1.22);b=mix(b,vec3(1.,.955,.86),white);o=vec4(b,1.)*smoothstep(lim,lim+.03+.17*step(.2,lim),ed);gl_FragDepth=dep(L);return;}
+ // looking into the body: find where this line of sight meets the cut
+ float far=0.,near=1e5;int hitP=-1;
+ for(int i=0;i<k;i++){float a=dot(P[i].xyz,E),b=dot(P[i].xyz,L)-P[i].w;if(a>1e-4){float s=-b/a;if(s<near){near=s;if(!inv)hitP=i;}}else if(a<-1e-4){float s=-b/a;if(s>far){far=s;if(inv)hitP=i;}}else if(b>0.)near=-1.;}
+ float s=inv?far:near;vec3 Q=L+E*s;
+ if(k>0&&hitP>=0&&near>far&&s>0.&&s<900.){vec2 q=hh(Q);if(abs(Q.z)<q.x&&q.x>1.5){
+   float ra=max(.01,q.x-abs(Q.z)),rb=max(.01,q.y*1.15),rim=1.25*ra*rb/sqrt(ra*ra+rb*rb),m=ns(Q*.055+seed),v=ns(Q*vec3(.16,.05,.16)+seed*2.);
+   vec3 b=mix(vec3(.60,.085,.085),vec3(.83,.215,.18),smoothstep(.25,.8,m));b=mix(b,vec3(.93,.44,.36),smoothstep(.68,.80,v)*.55);b=mix(vec3(.36,.045,.055),b,smoothstep(2.,8.,rim));
+   float bone=rim-max(22.,min(36.,q.x*.84));b=mix(b,vec3(.47,.06,.06),smoothstep(-5.,-2.,bone)*.8);b=mix(b,vec3(.955,.87,.70)*(.90+.14*v),smoothstep(-1.,1.5,bone));
+   vec3 n=normalize(mat3(M)*(inv?-P[hitP].xyz:P[hitP].xyz)+.16*(vec3(ns(Q*.12),ns(Q*.12+7.),0.)-.5));float d=max(0.,dot(n,l)),sp=pow(max(0.,dot(n,normalize(l+vec3(0,0,1)))),26.);b=b*(.70+.48*d)+vec3(1.,.8,.7)*sp*.38;o=vec4(mix(b,vec3(1.,.955,.86),white),1.);gl_FragDepth=dep(Q);return;}}
+ {float ed=texture(H,T).b,lim=mix(.03,.45,smoothstep(.80,.97,abs(E.z)));if(!keep||ed<lim)discard;}o=vec4(.16,.05,.06,1.);gl_FragDepth=dep(L)+.0004;
+}`;
+  const sh=(type,src)=>{const q=g.createShader(type);g.shaderSource(q,src);g.compileShader(q);if(!g.getShaderParameter(q,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(q));return q},pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,vs));g.attachShader(pr,sh(g.FRAGMENT_SHADER,fs));g.bindAttribLocation(pr,0,'p');g.bindAttribLocation(pr,1,'n');g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))throw Error(g.getProgramInfoLog(pr));
+  g.useProgram(pr);const u={};for(const n of ['M','V','S','P','k','inv','E','tear','white','seed','A','H'])u[n]=g.getUniformLocation(pr,n);g.uniform1i(u.A,0);g.uniform1i(u.H,1);g.enable(g.DEPTH_TEST);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);
+  const make=()=>{const q=document.createElement('canvas');q.width=q.height=SIZE3;return q};gl3={ok:true,g,d,u,dark:make()};d.addEventListener('webglcontextlost',()=>{gl3.ok=false})
+ }catch(e){if(window.HOLD)console.error('3D',e)}
+ return gl3.ok?gl3:null
+}
+// Give a drawing its thickness: the further a point is from the outline, the further it stands out, front and back.
+const solids3=new Map;
+function solid3(key,pic){
+ const kept=solids3.get(key);if(kept)return kept;const G=stage3();if(!G)return null;const g=G.g;
+ const H=BAKE36,W=pic.width/pic.height*H,q=2,w=Math.ceil(W/q)+4,h=H/q+4,small=document.createElement('canvas');small.width=w;small.height=h;const sc=small.getContext('2d',{willReadFrequently:true});sc.drawImage(pic,2,2,w-4,h-4);
+ const a=sc.getImageData(0,0,w,h).data,d=new Float32Array(w*h);for(let i=0;i<w*h;i++)d[i]=a[i*4+3]>115?1e4:0;
+ for(let y=1;y<h;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(d[i])d[i]=Math.min(d[i],d[i-1]+1,d[i-w]+1,d[i-w-1]+1.414,d[i-w+1]+1.414)}
+ for(let y=h-2;y>=0;y--)for(let x=w-2;x>0;x--){const i=y*w+x;if(d[i])d[i]=Math.min(d[i],d[i+1]+1,d[i+w]+1,d[i+w+1]+1.414,d[i+w-1]+1.414)}
+ let z=new Float32Array(w*h);for(let i=0;i<w*h;i++){const k=Math.min(1,d[i]*q/THICK3);z[i]=THICK3*Math.sqrt(1-(1-k)*(1-k))}
+ for(let n=0;n<3;n++){const o=new Float32Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(d[i])o[i]=(z[i]*2+z[i-1]+z[i+1]+z[i-w]+z[i+w])/6}z=o}
+ // a soft edge a few units wide, so the front and the back close up neatly when he is turned
+ let soft=new Float32Array(w*h);for(let i=0;i<w*h;i++)soft[i]=a[i*4+3];for(let n=0;n<4;n++){const o=new Float32Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;o[i]=(soft[i]*2+soft[i-1]+soft[i+1]+soft[i-w]+soft[i+w])/6}soft=o}
+ const map=new Uint8Array(w*h*4);for(let i=0;i<w*h;i++){map[i*4]=Math.min(255,z[i]/THICK3*255);map[i*4+1]=Math.min(255,d[i]*q/120*255);map[i*4+2]=Math.max(a[i*4+3],soft[i]);map[i*4+3]=255}
+ const tex=(unit,fill,mip)=>{const T=g.createTexture();g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,T);fill();if(mip)g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,mip?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return T};
+ // the picture sits inside the same small margin as the height map
+ const skin=document.createElement('canvas');skin.width=Math.round(w*4);skin.height=Math.round(h*4);{const k=skin.getContext('2d');for(const r of [15,10,5])for(let i=0;i<12;i++)k.drawImage(pic,8+r*Math.cos(i*.5236),8+r*Math.sin(i*.5236),(w-4)*4,(h-4)*4);k.drawImage(pic,8,8,(w-4)*4,(h-4)*4)}
+ g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);const A=tex(0,()=>g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,skin),true);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);const B=tex(1,()=>g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,map));
+ // the skin of the solid: one point every six units
+ const st=3,nx=Math.floor((w-1)/st)+1,ny=Math.floor((h-1)/st)+1,at=(x,y)=>z[Math.min(h-1,y)*w+Math.min(w-1,x)],v=[],f=[],pts=[];
+ for(const s of [1,-1])for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i*st,y=j*st,zz=at(x,y),gx=(at(Math.min(w-1,x+2),y)-at(Math.max(0,x-2),y))/(4*q),gy=(at(x,Math.min(h-1,y+2))-at(x,Math.max(0,y-2)))/(4*q),L=Math.hypot(gx,gy,1),X=(x-w/2+.5)*q,Y=(h-y-.5)*q;v.push(X,Y,s*zz,-gx/L,gy/L,s/L);if(zz>2)pts.push([X,Y,s*zz])}
+ const n=nx*ny,live=(i,j)=>{for(let y=Math.max(0,j-1);y<=Math.min(ny-1,j+2);y++)for(let x=Math.max(0,i-1);x<=Math.min(nx-1,i+2);x++)if(v[(y*nx+x)*6+2])return true;return false};for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const p=j*nx+i,r=p+1,b=p+nx,e=b+1;if(!live(i,j))continue;f.push(p,b,r,r,b,e,n+p,n+r,n+b,n+r,n+e,n+b)}
+ const vb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,vb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(v),g.STATIC_DRAW);const ib=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,ib);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(f),g.STATIC_DRAW);
+ const o={A,B,vb,ib,n:f.length,pts,S:[w*q,h*q],W,z,w,h,q};solids3.set(key,o);if(solids3.size>10){const [k,p]=solids3.entries().next().value;solids3.delete(k);g.deleteTexture(p.A);g.deleteTexture(p.B);g.deleteBuffer(p.vb);g.deleteBuffer(p.ib)}return o
+}
+// ---- turning
+const qMul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const qRot=(q,v)=>{const [x,y,z,w]=q,tx=2*(y*v[2]-z*v[1]),ty=2*(z*v[0]-x*v[2]),tz=2*(x*v[1]-y*v[0]);return [v[0]+w*tx+y*tz-z*ty,v[1]+w*ty+z*tx-x*tz,v[2]+w*tz+x*ty-y*tx]};
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit3=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+// where a point of the ground plan (x across, y up, z towards us) is seen
+const seen3=p=>[p[0],p[1]*CP3-p[2]*SP3];
+function cuts3(kind,id,way,flip,seed,S){
+ const mid=(x,y,n)=>{n=unit3(n);return [...n,n[0]*x+n[1]*y]},r=i=>dice36(seed+i*3.3);
+ if(kind==='slash'||kind==='split'){ // down across the body, or straight through the waist
+  const a=kind==='slash'?.50+.16*r(1):.10+.10*r(1),p=mid(0,(kind==='slash'?.50:.43)*BAKE36+14*(r(2)-.5),[way*Math.sin(a),Math.cos(a),.62]);return [{planes:[p],low:true},{planes:[p.map(v=>-v)],top:true,slope:kind==='slash'?[way*Math.cos(a),-Math.sin(a),0]:null}]}
+ if(kind==='head'){
+  let poly=HEAD36[id]||[[0,0],[1,0],[1,NECK36[id]||.4],[0,NECK36[id]||.4]];const asp=S.W/BAKE36;poly=poly.map(([u,v])=>[(flip?1-u:u)*S.W-S.W/2,(1-v)*BAKE36]);
+  // the smallest rounded shape round the head, so one clean cut passes under the jaw
+  const sorted=poly.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),half=l=>{const o=[];for(const p of l){while(o.length>1&&(o.at(-1)[0]-o.at(-2)[0])*(p[1]-o.at(-2)[1])-(o.at(-1)[1]-o.at(-2)[1])*(p[0]-o.at(-2)[0])<=0)o.pop();o.push(p)}o.pop();return o},hull=[...half(sorted),...half(sorted.slice().reverse())];
+  const planes=[];hull.forEach((a,i)=>{const b=hull[(i+1)%hull.length],n=[b[1]-a[1],a[0]-b[0]],L=Math.hypot(...n);if(L<12||a[1]>BAKE36-6&&b[1]>BAKE36-6)return;const y=n[1]/L;planes.push([L,mid(a[0],a[1],[n[0]/L,y,y<-.3?-.42:0])])});planes.sort((a,b)=>b[0]-a[0]);const list=planes.slice(0,6).map(q=>q[1]);return [{planes:list,inv:true,low:true},{planes:list,top:true}]}
+ if(kind==='crack')return [{planes:[],whole:true}];
+ // broken: every lump is the part of the body nearest to its own point
+ const n=6,pick=[];for(let i=0;i<n;i++){let best=null,far=-1;for(let j=0;j<16;j++){const p=S.pts[Math.floor(dice36(seed+i*17+j*1.7)*S.pts.length)],e=[p[0]*.72,p[1]*.86+20,p[2]*.6],m=Math.min(1e6,...pick.map(o=>Math.hypot(o[0]-e[0],o[1]-e[1],o[2]-e[2])));if(m>far){far=m;best=e}}pick.push(best)}
+ return pick.map((a,i)=>({lump:true,tear:20,planes:pick.filter((_,j)=>j!==i).map(b=>{const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],u=unit3(d);return [...u,u[0]*(a[0]+b[0])/2+u[1]*(a[1]+b[1])/2+u[2]*(a[2]+b[2])/2]})}))
+}
+function begin3(f,id,flip){
+ const S=solid3(id+(flip?'L':'R')+Math.round(f.pic.width)+f.poseKey,f.pic);if(!S)return false;const way=f.way,kind=f.kind,lean=[-Math.sin(PITCH3/2),0,0,Math.cos(PITCH3/2)],bits=[],r=n=>dice36(f.seed+n);let sink=0;
+ cuts3(kind,id,way,flip,f.seed,S).forEach((b,i)=>{
+  const at=q=>{let d=-1e5;for(const p of b.planes)d=Math.max(d,p[0]*q[0]+p[1]*q[1]+p[2]*q[2]-p[3]);return !b.planes.length||(b.inv?d>0:d<0)},own=S.pts.filter(at);if(own.length<14)return;
+  const C=[0,1,2].map(k=>own.reduce((s,p)=>s+p[k],0)/own.length),off=own.map(p=>[p[0]-C[0],p[1]-C[1],p[2]-C[2]]),feel=[];
+  for(let k=0;k<46;k++){const y=1-2*(k+.5)/46,a=k*2.39996,R=Math.sqrt(1-y*y),u=[Math.cos(a)*R,y,Math.sin(a)*R];let m=-1e9,q=null;for(const p of off){const s=p[0]*u[0]+p[1]*u[1]+p[2]*u[2];if(s>m){m=s;q=p}}if(!feel.includes(q))feel.push(q)}
+  const rad=Math.max(...feel.map(p=>Math.hypot(...p))),spread=off.reduce((s,p)=>s+p[0]*p[0]+p[1]*p[1]+p[2]*p[2],0)/off.length;
+  const e=Object.assign(b,{C,feel,rad,I:Math.max(260,spread*.62),q:lean.slice(),p:qRot(lean,C),v:[0,0,0],w:[0,0,0],rest:0,wait:0,n:own.length});e.p[1]+=(f.z||0)/f.scale;for(const p of feel)sink=Math.min(sink,qRot(lean,p)[1]+e.p[1]);
+  if(kind==='slash'){if(b.top){b.wait=.20;b.v=[way*(120+60*r(1)),-30,70+50*r(3)];b.w=[1.6+1.4*r(2),way*(1.2+r(4)),-way*(3.4+1.6*r(1))]}else{b.wait=.30;b.w=[-1.5-.6*r(5),0,-way*(.5+.6*r(6))];b.v=[way*18,0,-30]}}
+  else if(kind==='split'){if(b.top){b.v=[way*(130+60*r(1)),330+60*r(2),50];b.w=[1.2+1.5*r(3),way*(5.2+2*r(4)),-way*(2.2+1.4*r(1))]}else{b.wait=.26;b.w=[(r(5)>.4?-1:1)*(1.7+.5*r(6)),0,-way*.7]}}
+  else if(kind==='head'){if(b.top){b.v=[way*(190+80*r(1)),560+90*r(2),90+70*r(3)];b.w=[3.5+3*r(3),way*(2+3*r(4)),-way*(6+3*r(1))]}else{b.wait=.36;b.w=[-1.7-.5*r(5),0,-way*(.3+.7*r(6))];b.v=[way*16,0,-26]}}
+  else if(b.whole){b.v=[way*(210+50*r(1)),250+40*r(2),-46];b.w=[-1.7-.5*r(3),way*(.3+.4*r(4)),-way*(4.6+.8*r(5))]}
+  else{const k=C[1]/BAKE36;b.v=[way*(130+190*r(i+1))+C[0]*1.5,190+430*k*(.5+r(i+7))+90*r(i+3),C[2]*4+(r(i+4)-.35)*190];b.w=[(r(i+5)-.5)*15,(r(i+6)-.5)*13,-way*(2+7*r(i+8))]}
+  bits.push(e)});
+ if(!bits.length)return false;
+ Object.assign(f,{solid:S,bits,sink:Math.min(0,sink),drops:[]});
+ if(!fast&&kind!=='crack')for(let i=0;i<(kind==='burst'?22:17);i++){const c0=bits.find(b=>b.low)||bits[i%bits.length],y=c0.p[1]+(c0.low?c0.rad*.55:0);f.drops.push({at:(kind==='slash'?.12:.0)+.26*r(i*1.7),p:[c0.p[0]+(r(i*2.1)-.5)*50,y,c0.p[2]+20],v:[way*(40+260*r(i*3.1))+(r(i*4.3)-.5)*160,190+330*r(i*5.7),(r(i*6.1)-.3)*170],r:4+7*r(i*7.3)**2,down:0})}
+ return true
+}
+function step3(f,b,dt,floor){
+ b.v[1]-=2050*dt;for(let k=0;k<3;k++)b.p[k]+=b.v[k]*dt;
+ {const [x,y,z]=b.w,q=qMul([x*dt/2,y*dt/2,z*dt/2,0],b.q);b.q=b.q.map((v,i)=>v+q[i]);const l=Math.hypot(...b.q);b.q=b.q.map(v=>v/l)}
+ let deep=0,hits=0;const arms=[];for(const o of b.feel){const r=qRot(b.q,o),y=b.p[1]+r[1]-floor;if(y<.6){arms.push(r);if(y<deep)deep=y}}
+ if(!arms.length)return;const speed=-b.v[1];
+ for(let n=0;n<2;n++)for(const r of arms){const u=cross3(b.w,r),vy=b.v[1]+u[1];if(vy>=0)continue;const a=cross3(r,[0,1,0]),k=1+(a[0]*a[0]+a[1]*a[1]+a[2]*a[2])/b.I,j=-(1+(vy<-190&&n===0?.30:0))*vy/k/(n?1:Math.min(arms.length,3));b.v[1]+=j;for(let i=0;i<3;i++)b.w[i]+=a[i]*j/b.I;
+  const t_=[b.v[0]+u[0],0,b.v[2]+u[2]],m=Math.hypot(t_[0],t_[2]);if(m>1){const d=[-t_[0]/m,0,-t_[2]/m],e=cross3(r,d),kt=1+(e[0]*e[0]+e[1]*e[1]+e[2]*e[2])/b.I,jt=Math.min(.62*j+.4,m/kt);b.v[0]+=d[0]*jt;b.v[2]+=d[2]*jt;for(let i=0;i<3;i++)b.w[i]+=e[i]*jt/b.I}hits++}
+ if(deep<0)b.p[1]-=deep*.8;
+ if(speed>240&&(f.thud=f.thud||0)<5&&!(b.last>t-.12)){b.last=t;f.thud++;(f.dust||(f.dust=[])).push([b.p[0],b.p[2],t,Math.min(1,speed/760)]);if(!muted&&typeof playScore==='function'&&!fast)playScore([{name:f.thud%2?'earth':'stone',at:0,rate:.72+.3*dice36(b.p[0]),gain:.06+.10*Math.min(1,speed/800),pan:0}])}
+ const e=Math.exp(-dt*(arms.length>2?6.5:3.2));b.w=b.w.map(v=>v*e);b.v[0]*=Math.exp(-dt*2.4);b.v[2]*=Math.exp(-dt*2.4);
+ if(Math.hypot(...b.v)<26&&Math.hypot(...b.w)<.42)b.rest+=dt;else b.rest=0
+}
+function run3(f){
+ const age=t-f.born;let left=Math.min(.12,t-f.now);if(t<=f.now)return;f.now=t;if(age<HOLD36)return;
+ while(left>0){const dt=Math.min(left,1/200);left-=dt;const a=t-left-f.born-HOLD36,floor=f.sink*(1-cl(a/.40));
+  for(const b of f.bits){
+   if(a<b.wait||a<0){if(b.slope&&b.wait>0){const s=2*26*a/(b.wait*b.wait)*dt,d=qRot(b.q,b.slope);for(let k=0;k<3;k++)b.p[k]+=d[k]*s}continue}
+   if(!b.free){b.free=true;if(b.low||b.slope){const d=b.slope?qRot(b.q,b.slope):[0,0,0];for(let k=0;k<3;k++)b.v[k]+=d[k]*150}}
+   if(b.rest<.22)step3(f,b,dt,floor)}
+  for(const d of f.drops)if(a>d.at&&!d.down){d.v[1]-=1750*dt;for(let k=0;k<3;k++)d.p[k]+=d.v[k]*dt;if(d.p[1]<2){d.p[1]=0;d.down=t}}}
+ f.still=f.bits.every(b=>b.rest>=.22)
+}
+function picture3(f,white){
+ const G=stage3();if(!G)return null;const S=f.solid,g=G.g,u=G.u;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const b of f.bits){const [x,y]=seen3(b.p),r=b.rad+7;x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r)}
+ const m=c.getTransform(),want=Math.hypot(m.a,m.b)*f.scale,span=Math.max(x1-x0,y1-y0),k=Math.min(want,SIZE3/span,2.6),cx=(x0+x1)/2,cy=(y0+y1)/2;
+ g.viewport(0,0,SIZE3,SIZE3);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,S.A);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,S.B);g.bindBuffer(g.ARRAY_BUFFER,S.vb);g.vertexAttribPointer(0,3,g.FLOAT,false,24,0);g.vertexAttribPointer(1,3,g.FLOAT,false,24,12);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,S.ib);g.uniform2f(u.S,...S.S);g.uniform1f(u.white,white);g.uniform1f(u.seed,f.seed);g.uniform4f(u.V,cx,cy,2*k/SIZE3,0);
+ for(const b of f.bits){
+  const ax=[[1,0,0],[0,1,0],[0,0,1]].map(e=>{const v=qRot(b.q,e);return [v[0],v[1]*CP3-v[2]*SP3,v[1]*SP3+v[2]*CP3]}),o=qRot(b.q,b.C),w=[b.p[0]-o[0],b.p[1]-o[1],b.p[2]-o[2]];
+  g.uniformMatrix4fv(u.M,false,[...ax[0],0,...ax[1],0,...ax[2],0,w[0],w[1]*CP3-w[2]*SP3,w[1]*SP3+w[2]*CP3,1]);g.uniform3f(u.E,ax[0][2],ax[1][2],ax[2][2]);g.uniform1i(u.k,b.planes.length);g.uniform1i(u.inv,b.inv?1:0);g.uniform1f(u.tear,b.tear||(b.lump?20:0));if(b.planes.length)g.uniform4fv(u.P,b.planes.flat());g.drawElements(g.TRIANGLES,S.n,g.UNSIGNED_SHORT,0)}
+ return {k,cx,cy,G}
+}
+// the same dark line round it that every figure has
+function inked3(G){const q=G.dark.getContext('2d');q.globalCompositeOperation='copy';q.drawImage(G.d,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#150d14';q.fillRect(0,0,SIZE3,SIZE3);return G.dark}
+function draw3(f,opacity){
+ const age=t-f.born,s=f.scale,gone=1-cl((age-FADE36[0])/(FADE36[1]-FADE36[0]));if(gone<=0)return;run3(f);
+ c.save();c.globalAlpha=opacity*gone;c.translate(f.x,f.y);
+ for(const [x,z,at,k] of f.dust||[]){const q=(t-at)/.55;if(q<1)puff36(x*s,z*SP3*s,q,42+50*k,.7)}
+ for(const d of f.drops)if(d.down){const k=Math.min(1,(t-d.down)/.10),R=d.r*s*1.7*k;c.fillStyle='#7d1218';c.beginPath();c.ellipse(d.p[0]*s,d.p[2]*SP3*s,R,R*.55,0,0,7);c.fill();c.fillStyle='#b3262a';c.beginPath();c.ellipse(d.p[0]*s-R*.12,d.p[2]*SP3*s-R*.10,R*.66,R*.34,0,0,7);c.fill()}
+ for(const b of f.bits){let low=1e9;for(const o of b.feel)low=Math.min(low,qRot(b.q,o)[1]);const up=Math.max(0,b.p[1]+low),near=Math.max(.3,1-up/420),r=b.rad*s*.86;shadow(c,b.p[0]*s,b.p[2]*SP3*s+3,r*1.05*near+3,(r*.46+2)*near,.6*near)}
+ const white=age<HOLD36?1-cl(age/HOLD36)**2:0;let q=f.last3;
+ if(!q){const r=picture3(f,white);if(r){const ink=inked3(r.G),w=SIZE3/r.k*s,x=r.cx*s-w/2,y=-r.cy*s-w/2,e=2.1;q=[r.G.d,ink,x,y,w,e];
+  if(f.still){const d=document.createElement('canvas');d.width=d.height=SIZE3;const g=d.getContext('2d'),n=e/w*SIZE3;for(let i=0;i<8;i++)g.drawImage(ink,Math.cos(i*.785)*n,Math.sin(i*.785)*n);g.drawImage(r.G.d,0,0);q=f.last3=[d,null,x,y,w,0]}}}
+ if(q){const [d,ink,x,y,w,e]=q;if(ink)for(let i=0;i<8;i++)c.drawImage(ink,x+Math.cos(i*.785)*e,y+Math.sin(i*.785)*e,w,w);c.drawImage(d,x,y,w,w)}
+ for(const d of f.drops)if(!d.down&&age-HOLD36>d.at){const x=d.p[0]*s,y=d.p[2]*SP3*s-d.p[1]*CP3*s,R=d.r*s,a=Math.atan2(-d.v[1],d.v[0]),l=1+Math.min(.9,Math.hypot(d.v[0],d.v[1])/520);c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#6d0f15';c.beginPath();c.ellipse(0,0,R*l+1.2,R+1.2,0,0,7);c.fill();c.fillStyle='#c22a2c';c.beginPath();c.ellipse(0,0,R*l,R,0,0,7);c.fill();c.fillStyle='#ff9d8c';c.beginPath();c.arc(R*.2,-R*.35,R*.28,0,7);c.fill();c.restore()}
+ // the light runs along the edge of the cut
+ if(age<HOLD36+.16&&f.kind!=='burst'&&f.kind!=='crack'){
+  const p=f.bits[0].planes[0],k=age/(HOLD36+.16),ang=f.kind==='head'?.1*f.way:-Math.atan2(-p[0],p[1]),yy=f.kind==='head'?-(1-(NECK36[f.id]||.42))*f.h:-p[3]/p[1]*s,L=f.h*1.15,a=ease3(k*2),b=ease3(k*2-1);c.save();c.translate(0,yy-f.z);c.rotate(ang);if(f.way<0)c.scale(-1,1);c.globalCompositeOperation='screen';
+  for(const [w_,col] of [[15,'#ff8a2e'],[8,'#ffe3a0'],[3.4,'#ffffff']]){const u0=-L+2*L*b,u1=-L+2*L*a,m=(u0+u1)/2;c.fillStyle=col;c.beginPath();c.moveTo(u0,0);c.quadraticCurveTo(m,-w_,u1,0);c.quadraticCurveTo(m,w_,u0,0);c.fill()}c.restore()}
+ c.restore()
+}
+const ease3=k=>{k=cl(k);return 1-(1-k)**3};
+
+// Whoever is thrown goes over once in the air as the solid he is, and lands on his feet.
+function fly3(a,k,from,to,dx,dy,turns=1){if(fast||k<=from||k>=to||!stage3())return;const f=(k-from)/(to-from);a.turn=0;a.spin3={ang:Math.PI*2*turns*(.45*f+.55*f*f*(3-2*f)),dx,dy}}
+const lit3=new Map;
+function litPic3(id,pose,left){
+ const key=id+pose+(left?'L':'R');let d=lit3.get(key);if(d)return d;const raw=img[id+'_'+pose]||img[id+'_0'];if(!raw?.width)return null;
+ d=document.createElement('canvas');d.width=raw.width;d.height=raw.height;const g=d.getContext('2d'),lit=form36(id+'_'+pose+'fall',raw);if(left){g.translate(d.width,0);g.scale(-1,1)}g.drawImage(raw,0,0);g.globalAlpha=.85;g.drawImage(lit[left?0:1],0,0,d.width,d.height);lit3.set(key,d);if(lit3.size>12)lit3.delete(lit3.keys().next().value);return d
+}
+function tumble3(a,id,pose,x,y,h,opacity,left){
+ const pic=litPic3(id,pose,left);if(!pic)return false;const S=solid3(id+(left?'L':'R')+pic.width+id+pose,pic);if(!S)return false;
+ const s=h/BAKE36,{ang,dx,dy}=a.spin3,d=unit3([dx,0,dy/SP3]),n=Math.sin(ang/2),turn=[d[2]*n,0,-d[0]*n,Math.cos(ang/2)],lean=[-Math.sin(PITCH3/2),0,0,Math.cos(PITCH3/2)],C=[0,BAKE36*.45,0],p=qRot(lean,C);p[1]+=(a.z||0)/s/CP3;
+ const r=picture3({solid:S,scale:s,seed:1,bits:[{planes:[],C,q:qMul(turn,lean),p,rad:Math.hypot(S.W/2,BAKE36*.55)+20}]},0);if(!r)return false;
+ const ink=inked3(r.G),w=SIZE3/r.k*s,X=x+r.cx*s-w/2,Y=y+6-r.cy*s-w/2;c.save();c.globalAlpha=opacity;for(let i=0;i<8;i++)c.drawImage(ink,X+Math.cos(i*.785)*2.1,Y+Math.sin(i*.785)*2.1,w,w);c.drawImage(r.G.d,X,Y,w,w);c.restore();return true
+}
+
+// The solid is made while the blow is still being wound up, a side at a time, so nothing stutters when it lands.
+function warm3(m){
+ m.warm=(m.warm||0)+1;if(m.warm>2||fast||!stage3())return;const u=s.u[m.id];if(!u||u.tail)return;const id=u.natterjack?'officer':art[u.k],n=stoneYard||pal(u)||typeof wardYard!=='undefined'?0:1,pose=img[id+'_'+n]?n:0,left=m.warm===1===(m.dx>0),pic=litPic3(id,pose,left);if(pic)solid3(id+(left?'L':'R')+pic.width+id+pose,pic)
+}
 // Drama: how each figure walks, the camera on big moves, combo stamps, and the enemy turn. Figures stay solid throughout (see solid.js).
 //  gait36    everyone's own way of moving
 //  stage36   called as a move begins: decides whether it gets the full close-up, how long it takes and what the stamp says
@@ -4152,14 +4355,20 @@ function mutedBoard35(){
 //  skull36    floats above anyone who won't survive what is shown
 const AMBER='#ffac3d',RED='#ff4b32';
 const skullArt=new Image();skullArt.onload=()=>typeof wake==='function'&&wake(200);skullArt.src='a/04fe26c991144d28.webp';
+// While somebody is acting, everybody else's plans step back so the eye goes to the blow. The tile being hit stays bright.
+let calmed36=0,calmAt36=0;
+function calm36(p){
+ if(calmAt36!==t){const dt=Math.min(.1,Math.max(0,t-calmAt36));calmAt36=t;const on=typeof fx!=='undefined'&&fx&&!(typeof school!=='undefined'&&school)?1:0;calmed36=fast?on:calmed36+(on-calmed36)*(1-Math.exp(-dt*(on?14:7)))}
+ return p&&fx&&(p===fx.to||p===fx.first)?1:1-.74*calmed36
+}
 function rim36(x,y,inset,color,width){tile(c,x,y,inset);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
 function strike36(p){
  const [x,y]=P(p),k=fast?.4:(t*.62)%1;
- c.save();tile(c,x,y,1);
+ const calm=calm36(p);c.save();c.globalAlpha=calm;tile(c,x,y,1);
  const g=c.createRadialGradient(x,y,3,x,y,56);g.addColorStop(0,'#ff7a4a9c');g.addColorStop(.55,'#ec3420b8');g.addColorStop(1,'#a3120ee6');
  c.fillStyle=g;c.fill();c.save();c.clip();
  // the danger closes in on the middle of the tile
- c.translate(x,y);c.scale(1-.72*k,1-.72*k);c.translate(-x,-y);c.globalAlpha=.75*Math.sin(k*Math.PI);rim36(x,y,3,'#ffd9a8',5);c.restore();
+ c.translate(x,y);c.scale(1-.72*k,1-.72*k);c.translate(-x,-y);c.globalAlpha=calm*.75*Math.sin(k*Math.PI);rim36(x,y,3,'#ffd9a8',5);c.restore();
  rim36(x,y,2,'#430b0a',6);rim36(x,y,4,'#ffcf9c',2.6);
  // teeth at the four corners stay in view around whoever stands here
  const bite=fast?0:1.6*Math.sin(t*4);
@@ -4172,7 +4381,7 @@ function strike36(p){
 }
 function landing36(p,col=AMBER){
  const [x,y]=P(p);
- c.save();tile(c,x,y,2);c.globalAlpha=.5;c.fillStyle=col;c.fill();c.globalAlpha=1;
+ const calm=calm36();c.save();tile(c,x,y,2);c.globalAlpha=.5*calm;c.fillStyle=col;c.fill();c.globalAlpha=calm;
  rim36(x,y,3,'#33180a',7);c.setLineDash([11,7]);c.lineDashOffset=fast?0:-t*16;rim36(x,y,3,col,4);c.restore()
 }
 // The copies are baked once each: the figure with a coloured rim and a wash of the same colour.
@@ -4194,7 +4403,7 @@ const tall36=u=>stoneYard?size[form(u)]:height[u.k];
 function ghost36(u,p,from,col=AMBER){
  const key=u.natterjack?'officer_0':art[u.k]+'_'+(stoneYard||pal(u)||typeof wardYard!=='undefined'?0:1),h=u.natterjack?64:tall36(u),d=ghostSheet(key,col,h);if(!d)return;
  const [x,y]=P(p),H=h*(1+2*d.m),w=H*d.width/d.height,right=!from||P(from)[0]<=x,flip=stoneYard||pal(u)?!right:right;
- c.save();c.translate(x,y+5+h*d.m);if(flip)c.scale(-1,1);c.globalAlpha=(boardOnly?.4:.72)+(fast?0:.07*Math.sin(t*3));c.drawImage(d,-w/2,-H,w,H);c.restore()
+ c.save();c.translate(x,y+5+h*d.m);if(flip)c.scale(-1,1);c.globalAlpha=calm36()*((boardOnly?.4:.72)+(fast?0:.07*Math.sin(t*3)));c.drawImage(d,-w/2,-H,w,H);c.restore()
 }
 // Who stands on a tile, as a box round the figure: [middle, half width, top, bottom]. Arrows stop before it.
 function stander36(p){
@@ -4215,7 +4424,7 @@ function groundArrow36(a,b,col,lift,dash,thin){
  const flat=(u,v)=>[ex+u*Math.cos(ang)-v*Math.sin(ang),ey+(u*Math.sin(ang)+v*Math.cos(ang))*.8];
  const head=[[0,0],[-L,-12*k],[-L*.72,0],[-L,12*k],[0,0]].map(([u,v])=>flat(u,v)),stop=Math.max(.05,end-L*.72/len),pts=[];
  for(let i=0;i<=18;i++)pts.push(spot(.05+(stop-.05)*i/18));
- c.save();
+ c.save();c.globalAlpha=calm36();
  if(!near){line(pts,'#2b0f0c',11*k);line(head,'#2b0f0c',6*k);line(pts,col,6.6*k);
   if(!thin){c.save();c.setLineDash([6*k,13*k]);c.lineDashOffset=fast?0:-t*30*k;line(pts,dash?'#2b0f0c':'#fff0cf',1.9*k);c.restore()}
  }else line(head,'#2b0f0c',6*k);
@@ -5505,7 +5714,7 @@ function drawBoard(b,orders){
    if(q){const a=1-q.k;c.translate(-85*a,-70*a-16*Math.sin(q.k*12)*a);opacity*=beat(q.k,0,.29);anim.rearLift=archAt(q.k,.22,.93);anim.stampDown=archAt(q.k,.86,1)}
    h=mountArt(b,u,anim,x,y,opacity,orders);c.restore()
   }
- else if(u.natterjack&&anim.break31)drawBreak31(anim,'officer',0,x,y,72,opacity,left);
+ else if(u.natterjack&&anim.break31)cutDown36(anim,'officer',0,x,y,72,opacity,left,u.id);
  else if(u.natterjack){
   const q=orders.find(o=>o.id===u.id)?.tiles[0]||victim?.p;
   const [dx,dy]=q?P(q):[x+1,y+1];
