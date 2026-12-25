@@ -1,0 +1,748 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Rí Tactics • The story</title>
+<style>
+@font-face{font-family:"Lilita One";font-weight:100 900;src:url(a/b95fa9f47cab30a9.woff2) format("woff2")}@font-face{font-family:"Nunito";font-weight:100 900;src:url(a/9ab4f941575d2a8c.woff2) format("woff2")}
+ *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ body{margin:0;height:100vh;height:100dvh;background:#07090f;overflow:hidden;overscroll-behavior:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ canvas{display:block;width:100%;height:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+</style>
+<canvas aria-label="The story of Rí Tactics. Tap to continue."></canvas>
+<script>
+(()=>{'use strict';
+const PICS={"camp":"a/62d17d4993e48a6c.webp","cast":"a/53ab43c0d0365e28.webp","clerk":"a/0e41a9e0982f67c4.webp","corridor":"a/201027dd9b4078c3.webp","fire_broc":"a/848442c897224b69.webp","fire_hedgehog":"a/b2136e7a0dce3f24.webp","fire_heron":"a/c25532ea1367f351.webp","fire_maeve":"a/9382e59892efe401.webp","fire_pig":"a/711873abc30e1653.webp","fire_rooster":"a/d6843e4a7dca45ff.webp","gate":"a/fcd88f8fb7f93c1b.webp","map_room":"a/eddcae49cdcb5c0c.webp","ruin":"a/6ba7184b2bbcd8f3.webp","surrender":"a/79c1c90c8feba34e.webp","tarbh_down":"a/ad143cc5f4f2bf06.webp","tarbh_roar":"a/80519b189f1da451.webp","tarbh_walk":"a/ccda29de9c6676b4.webp","toad_titan":"a/770302b6bec2cee8.webp","valley":"a/9c26e42eb9917c5e.webp","washer":"a/fe833975e3dc43c6.webp","workshop":"a/a6a26c8352c25687.webp"};
+const DATA={"say":{"BANTER":[["","Thunder breaks directly overhead. For one white instant the whole courtyard stands out, every stone, every wet cobble."],["Donncha","Tell me that was not meant for us.",{"hedgehog":"flinch","broc":"flinch"}],["Ruairí","Lightning is only lightning. The wall is what I do not like. I watched the battlements all the way up the road. No sentries. Not one."],["Broc","Good stone, though. Old, and laid by someone who meant it to outlast kings. It is the people who seem to have gone."],["Aoife","Empty is not the same as safe. And look up. A castle of birds, and not one wing in the sky."],["","The hedgehog shakes the rain from its spines, the saddle creaking, and noses Maeve's shoulder."],["Donncha","I asked for only one thing from this visit. A kitchen with a fire in it."],["Ruairí","You asked for three. I counted."],["Donncha","Three things, but one kitchen. It is a very good kitchen."],["Maeve","Easy, all of you. Roscommon and Limerick have kept faith for hundreds of years. John asked me to come, and I have come."],["","Far beyond the wall, something vast answers the thunder with a low, steady rumble."],["Maeve","Yes, Tarbh. I know. I am not afraid. Stay where you are, and keep an ear on me."],["Aoife","Someone is coming.",{"rooster":"hop","pig":"flinch"}]],"KNIGHTS_ARRIVE":[["","The great door at the head of the courtyard opens. Three knights in rain-dark cloaks come down the steps: a swan, a puffin and a peregrine. The swan walks on ahead."],["Swan","Queen Maeve of Roscommon. Limerick is glad of you, and sorry for the weather."],["Maeve","I have known worse weather. I expected a watched gate, and a king standing in it."],["Swan","The watch was called in last night, my queen. We would rather greet you ourselves than have strangers do it."],["Ruairí","A castle emptied the night before a queen arrives. Forgive me, but I counted the wall twice."],["Peregrine","It was meant as a courtesy, not a slight."],["Puffin","We would have sent riders to meet you. The roads have not been kind. Was yours quiet?"],["Maeve","Not quiet. We were attacked in the old ruins, at night. No colours, no names, no demands."],["Peregrine","Attacked? On Limerick's road?",{"peregrine":"recoil","puffin":"flinch"}],["","Puffin and Peregrine look at Swan. Swan does not look back.",{"puffin":"glance:swan","peregrine":"glance:swan"}],["Swan","Then Limerick owes you more than a welcome. You will have a fire, a hot meal and a dry bed before anything else."],["Broc","A roof first, and answers after. Fair enough. But we would hear the answers."],["Maeve","And King John? His letter promised me his own hand at the gate."],["Swan","He cannot receive you yet, my queen. He asks that you see the castle while all is made ready."],["Aoife","'Cannot' and 'will not' are different words, Swan.",{"peregrine":"glance:swan"}],["Swan","They are. I chose the first."],["Donncha","Does 'see the castle' include the kitchens?"],["Puffin","Everything but the cellars."],["Peregrine","The kitchens are warm. I will walk you through myself, my queen."]],"FEATHER":[["","A vast shadow slides across the courtyard. Something pale spins down out of the sky and settles on the stones."],["Donncha","That is a feather. That is a feather the size of a door."],["Ruairí","Do not touch it. Whatever dropped it is still up there."],["Aoife","White-tailed. That is Limerick's titan. I have only ever heard it described."],["Broc","A hill with wings, they said. They undersold it."],["Peregrine","It does not come down often. It watches the castle."],["Maeve","A titan watching the roofs, and a gate with no one in it. Let us see what Limerick keeps indoors."],["Swan","This way, my queen. The map room is through here."]],"CAMP_ARRIVE":[["","Night on the old road west. Tarbh has stopped to rest, and high on his back, among the gorse and heather that have grown on his hide for centuries, the company has a fire going."],["Donncha","Stew in a quarter of an hour. Nobody touch the pot. Ruairí, that means you."],["Ruairí","I touched it once."],["Donncha","Once was enough for the pot."],["Maeve","Eat, then sleep. Limerick by tomorrow night, if Tarbh's legs hold."],["","Under them Tarbh lets out a long breath. The whole camp rises with it, and slowly settles."]],"CAMP_BED_NOT_READY":[["Maeve","Not yet. I have not said goodnight to everyone."]],"CAMP_BED":[["Maeve","Goodnight, all of you. Wake me if the wood starts talking."],["Ruairí","It will not. I will be listening."],["","Maeve lies down beside the hedgehog. The fire settles. For a while there is nothing but Tarbh's breathing, slow and enormous, and the wind moving through the gorse."],["","Then, very close, a twig snaps."]],"SWAN_NOT_READY":[["Swan","Look about, my queen. The castle is yours until I come for you."]],"SWAN_END_LINES":[["Swan","You have seen the castle, my queen. Come with me. There is something below that you must see. It is better shown than said."],["Maeve","Where is King John, Swan?"],["Swan","Come with me. Please."],["Ruairí","Stay close to me, all of you. Whatever is below, we see it together."]],"MAP_ROOM_ARRIVE":[["","The map room is warm after the courtyard. A fire burns, rain drums on the tall window, and a great table fills the floor, with Ireland carved and inked across it. The knights have taken the east side. The party gathers round the rest."],["Swan","The map room, my queen. Every ruler, every folk, every titan and every alliance in Ireland, as Limerick understands it."],["Maeve","As Limerick understands it. That is a careful way to say it."],["Swan","It is an honest one. The table is only as good as what we have been told."],["Broc","The Shannon is inked heavier than anything else on it. Two kingdoms, one river. Somebody went over that line more than once."],["Swan","The Accord. It is the oldest promise on the table, and Limerick has kept it longest."],["Aoife","Look to the west. Everything is inked but one bare patch. Clare."],["Peregrine","Our letters to Clare went out all autumn. What came back was brief, and always from a clerk. Never a ruler."],["Swan","It is blank because we do not know it, my queen. That is all the table says."],["Ruairí","From up here I can see every face and every door. One way in. Fingerprints all over this table, and recent ones.",{"pig":"hop"}],["Donncha","I can see no food anywhere. I am a creature of observation too."],["Maeve","Did the king draw this himself?"],["Puffin","Several hands. His was the last."],["Maeve","Was?"],["Puffin","Is. Forgive me. It has been a long night.",{"peregrine":"glance:swan","puffin":"flinch"}],["","Swan does not move. Peregrine looks at the floor."],["","The hedgehog lowers its nose to the table's edge, sniffs the Shannon, and sneezes. Ink dust drifts across Munster."],["Donncha","Bless you."],["Maeve","That is the second time you have been careful with me, Swan. Where is King John?"],["Swan","Soon, my queen. I will take you to him. First look, and ask, and touch the table. It answers, and whatever you learn, it will remember."],["Swan","Speak with the people of the castle. When you have seen enough, come and find me."],["Maeve","We will look. And then I will have my answers, Swan."],["Swan","You will, my queen. All of them, in the right order."]],"TABLE_FIRST":[["Maeve","Four counties on one table. The ink says more than the faces did at the gate."],["","The Roscommon end is worn smooth by hands. Clare is bare wood."]],"WORKSHOP_DARK":[["","Maeve leaves Broc, Aoife and the hedgehog at the top of the stairs and goes down with Donncha and Ruairí. Behind them, Puffin pulls the heavy door shut."],["","The cellar is nearly black. Only the forge gives any light, and it shows little: the edge of a bench, the curve of a boiler, and something very large hanging in chains at the back."],["Ruairí","I do not like that door being shut."],["Maeve","Swan, I cannot see what I am looking at."],["Swan","Patience, my queen. It should be seen properly."]],"WORKSHOP_LAMPS":[["","Swan tugs a lamp-chain on the wall, and then another. The lanterns swing, catch, and slowly grow."]],"WORKSHOP_ARRIVE":[["","A great green frog of riveted plate hangs in its chains, glass dome gleaming, eyes faintly lit. Somewhere beyond the boiler, someone is breathing in the straw."],["Maeve","This is what is below."],["Swan","This is what is below, my queen. Look at it as long as you like. Touch what you like. I will answer what I can."],["Ruairí","I do not like that. Donncha, stay where I can see you."],["Donncha","I was not going anywhere. There is a person in chains."],["Maeve","I see him. Nobody touches the chains until I say."],["Swan","Nobody will, my queen."]],"WORKSHOP_AFTER":[["","The cellar comes back as it was: the forge ticking as it cools, the lanterns steady, the frog hanging quiet in its chains. Nobody moves. Nobody has anything to say that is the right size."],["Donncha","You told it so plainly. A king on his knees with no weapon in his hands, and you told it like a ledger."],["Swan","It was the only way I could tell it, Donncha. If I dressed it, I would have been lying again."],["Ruairí","Three days. Three days of that sitting in the walls, and the whole castle smiling at us over it. I keep looking at that machine."],["Puffin","We should have told you at the gate, Ruairí. I know that. I knew it then.",{"puffin":"flinch"}],["Maeve","I asked you to show me. I did not think I would feel the room breathe differently afterwards."],["Peregrine","You are allowed to hate us, my queen. We would rather you did it with all of the facts."],["Maeve","I do not hate you. I do not know what I am yet. A man ordered my capture and raised a machine against my country, and he died on this floor at the hands of the knight who stands beside me."],["Maeve","Swan. There is a council above us, and a gate, and a city that thinks its king is in his chambers. When they learn this, what happens to the three of you? And what happens to the Accord?"],["Swan","Then it is mine to answer for, my queen. Mine first, and I would rather you heard it from me before"]],"WORKSHOP_BELL":[["","Above them, through the stone, a single stroke of a bell. Dust sifts down off the beams. The lanterns shiver on their chains."],["Puffin","That is the great bell."],["Peregrine","It is rung for one thing, and not once in my lifetime."],["","A second stroke, and a third, faster. Then the floor jolts, and a long way off something huge roars."],["Ruairí","Whatever that is, it is not a drill."]],"WORKSHOP_COMMOTION":[["","Footsteps hammer overhead, hundreds of them. A cart overturns. Someone is screaming a name over and over, and a trumpet starts a call and breaks off in the middle of it."],["Voice above","Close the gates! Close the gates! They are over the wall!"],["Engineer","The drawings were for this. A tool to stand against a titan, and they spent the autumn pointing it at you."],["Maeve","Broc. Aoife. The hedgehog. They are at the top of the stairs."],["Swan","Then we go up now, my queen, and we go together. Whatever is on the wall, it is bigger than anything we have said down here."],["Maeve","Puffin, free him. Then follow us. The rest of you, stay close to me. Up."],["Puffin","At once, my queen."]],"CORRIDOR_ARRIVE":[["","The stair head is half dust. The corridor beyond it has lost a stretch of roof, and a beam lies across the floor. Broc and Aoife are waiting at the top, and the hedgehog is pressed against the wall as if it could climb into it."],["Aoife","Majesty. The bell, then the floor jumped, then the roof came down in the middle of the passage. We did not leave the stairhead."],["Broc","The guards' post is under that beam. I do not know where the guards are. Whatever this is, it is outside."],["Maeve","Is anyone hurt?"],["Broc","Nobody here. We were lucky in where we stood."],["","A long, deep tremor runs down the corridor. Dust sifts from the broken roof, and the hedgehog flattens itself against the wall."],["Ruairí","Then we stay lucky. Nobody goes through that gap alone, and nobody goes through it slowly."],["Donncha","The air tastes of smoke and scorched stone. It is not the kitchens."],["Swan","The breach leads to the courtyard. It is the quickest way to the outer gate, my queen."],["Maeve","Then that is where we go. Together. Broc, Aoife, keep close. Swan, lead on, and tell me everything you see."]],"CORRIDOR_EXIT":[["Maeve","Stay close. Whatever is out there, we meet it together."],["Swan","I will go first, my queen. Peregrine, take the rear."],["Peregrine","The rear is mine. Go."]],"RUIN_ARRIVE":[["","The corridor opens onto a courtyard that is no longer one. The flagstones have lifted like scales. The middle of the great hall's frontage is gone, a cart burns on its side, and beyond the broken east wall shapes the size of towers move through the smoke, and the ground answers every step."],["Aoife","Titans. More than one. They are fighting."],["Maeve","That roar. That is Tarbh."],["Voice on the wall","Hold the east side! They are over the wall! Hold the"],["Peregrine","Soldiers on the wall, my queen, and none of them ours."],["Ruairí","Walls on three sides and the fight on the east. We keep to the south, and we keep moving."],["Swan","The outer gate is there, at the front. If it stands, it is the way out of this."],["Swan","And the machine below is the only thing in this castle built to stand against a titan. Peregrine and I will go back down for it. Puffin, you stay with the queen."],["Puffin","With the queen. Yes."],["Broc","If they hold the gatehouse, that gate will never open from below. Aoife and I will take the wall stair and open it from above."],["Aoife","And I will see the whole yard from up there. Look for us over the gate, majesty."],["Maeve","Go, all of you. And every one of you comes back to me."]],"RUIN_SPLIT":[["","Broc and Aoife vanish up the wall stair, and Swan and Peregrine back into the breach. Smoke rolls across the yard between Maeve and the outer gate."],["Maeve","The rest of you, with me. Stay in pairs, and nobody falls behind. We make for the outer gate."]],"WORKSHOP_REVEAL":[["Maeve","The letters. The maps. The machine. The orders. Four things, and not one of them is King John."],["Maeve","Where is King John, Swan?"],["","The forge ticks as it cools. Swan does not look away from her."],["Swan","He is dead, my queen."],["Aoife","Dead.",{"puffin":"flinch"}],["Maeve","How?"],["Swan","I killed him."],["","Nobody speaks. The hedgehog presses against the prisoner's knee."],["Ruairí","Behind me. All of you. Now."]],"WORKSHOP_REVEAL_2":[["Swan","I will not ask you to forgive it, and I will not say it was anything but mine. I asked you to look first because I knew you would not take my word."],["Puffin","We kept it from you at the gate. That was shameful. It was my shame as much as his."],["Peregrine","We do not defend what he did. We are standing beside him because we were there, and we will not let him carry it alone."],["Engineer","He says it plain now, majesty. He did not say it plain to us. I heard enough that night to know it is true."],["Maeve","I believe the letters, and the maps, and the orders. I believe you, Swan. I do not yet believe your reasons."],["Swan","Then let me show you how it happened. It is not short, and it does not do me credit."],["Engineer","Let her see it, Swan. All of it. Not the telling. The thing itself."],["Swan","Yes."],["Maeve","Show me."],["","The lanterns gutter. The forge-light stretches long across the floor, and then the cellar is empty, and quiet, and three days younger."]]},"sets":{"surrender.yield":[["","At the outer gate the last of the Galway pack backs against the timbers. Their officer throws down his spear and kneels."],["Officer","Enough. My pack lays down its spears. I yield, and I ask only that you hear me."],["Maeve","Then lay down yours. After that, we will see."]],"surrender.release":[["Maeve","Go. Take your people and leave Limerick."],["Officer","You are either kind or foolish, little queen. I will remember which."]],"surrender.imprison":[["Maeve","You stay. Chain him, and keep him alive."],["Puffin","Chains. Right. I was hoping for chains."]],"surrender.bargain":[["Maeve","You said you wanted me to hear you. Speak."],["Officer","My life and my pack's lives, and I will tell you who opened the road for us, and what they were promised."]],"surrender.honour":[["Maeve","Your life, and your pack's lives. Now talk."],["Officer","Then listen well. This was planned long before tonight, and not only by us."]],"surrender.break":[["Maeve","I will hear all of it. And you will hear the chains."],["Officer","So the bargain was never a bargain. I should have known."]],"surrender.object":[["Ruairí","Maeve. He yielded. Whatever he is, he yielded."]],"surrender.execute":[["Maeve","It is done."],["Ruairí","..."]],"final_intro.separation":[["","Tarbh comes down across the courtyard. The ground jumps, and the dust closes over everything."],["Puffin","Maeve! He is between us. The hedgehog and I cannot get round him!"],["Donncha","Hold on, Maeve! I am going round by the wall!"],["","Then the noise of the fight swallows their voices, and Maeve is alone on her side of him."]],"final_intro.lying":[["","Tarbh is down. The ground is still shaking where he fell."]],"final_intro.standing":[["Maeve","I am sorry, Tarbh. I am so sorry."],["Maeve","Up. We do this for him."]],"final_intro.landing":[["Swan","Mind your heads! I am landing!"],["Swan","My shot is charged. Drive them in front of me, into the three lanes I face, and I will clear them."],["Maeve","You heard him. We herd them to Swan."]]},"lore":{"FIELD_LABELS":{"ruler":"Ruler","group":"Animal group","titan":"Titan","alliances":"Alliances"},"COUNTY_NAMES":{"roscommon":"Roscommon","limerick":"Limerick","clare":"Clare","galway":"Galway"},"TRUTH":{"roscommon.ruler":"Queen Maeve","roscommon.group":"Bull-kin of the camp","roscommon.titan":"Tarbh, the great bull","roscommon.alliances":"Limerick (old alliance)","limerick.ruler":"King John","limerick.group":"Bird-kin (the three knights)","limerick.titan":"White-tailed eagle","limerick.alliances":"Roscommon (old alliance)","clare.ruler":"Clare","clare.group":"Not yet known","clare.titan":"Not yet known","clare.alliances":"Not yet known","galway.ruler":"Not yet known","galway.group":"Not yet known","galway.titan":"Not yet known","galway.alliances":"Not yet known"},"NOTES":{"roscommon":["A patchwork county. Every species that asks is taken in.","Roosters and frogs are old enemies. We keep them apart at the fire."],"limerick":["Swan, Puffin and Peregrine met us at the gate.","The treaty is older than either of us."],"clare":["Who writes through a clerk for a whole autumn?","The engineer in chains was from Clare."],"galway":["Maroon and white at the outer gate."]},"HINTS":{"roscommon":"Home. Everything here was known from the start.","limerick":"Limerick's titan is still a mystery. Its knights might say more.","clare":"Clare's colours look like ours from a distance. Look for the frog on the banner.","galway":"Galway keeps its own counsel. Talk to the envoys."},"COLOURS":{"roscommon":["2d4e8c","d9a441"],"limerick":["2e6b3a","f2eee2"],"clare":["e3a92b","1f5e8c"],"galway":["6e1f2b","f2eee2"]},"START_KNOWN":["roscommon.ruler","roscommon.group","roscommon.titan","roscommon.alliances","limerick.ruler","limerick.alliances"],"UPDATES":{"limerick.alliances":"Roscommon (old alliance). River-toll treaty, renewed by every visit.","galway.alliances":"Envoys at Limerick this season. Purpose unknown.","galway.ruler":"Unnamed. Sends envoys.","clare.alliances":"Wrote to Limerick's engineers all autumn, always through a clerk. The letters stop."}},"areas":{"camp":{"title":"Camp on Tarbh's back","spawn":[6,6],"party":{"pig":[5,3],"rooster":[8,6],"heron":[11,6],"broc":[10,4],"hedgehog":[3,3]},"cast":{},"evidence":[],"plate":{"image":"res://episode/art/camp_greybox.png","quad":[[455,314],[921,314],[992,550],[384,550]],"cols":[1.0,12.0],"rows":[1.0,8.0],"lights":[{"img":[958,350],"color":"ffc680","radius":230.0,"strength":0.75,"glow":0.12},{"img":[689,400],"color":"ff9a48","radius":620.0,"strength":1.3,"glow":0.24,"flick":"fire","flick_amp":0.35},{"img":[689,430],"color":"ff7a30","radius":300.0,"strength":0.45,"glow":0.0,"flick":"fire","flick_amp":0.35}],"flames":[{"img":[689,408],"w":44.0,"h":50.0,"tongues":3,"light":1,"alpha":0.16,"sway":0.35}],"embers":[{"img":[689,400],"w":60.0,"rate":0.9,"light":1}],"steam":[{"img":[689,372],"n":5,"r":6.0,"rise":60.0,"drift":10.0,"a":0.09,"speed":0.16},{"img":[695,360],"n":7,"r":10.0,"rise":230.0,"drift":45.0,"a":0.05,"speed":0.07}],"char_scale":1.3},"things":[{"id":"bed","kind":"prop","tile":[1,4],"label":"Bedroll","action":"camp_bed","color":"a85a48"},{"id":"tarbh","kind":"prop","tile":[9,1],"size":[3,1],"label":"The edge of Tarbh's back","color":"5a4a40","lines":[["","Beyond the gorse Tarbh's back rolls away into the dark, and far below the land lies silver under the moon: fields, a river, the lights of a village."],["Maeve","Rest, old friend. One more day."],["","The whole camp lifts and settles with his breathing. A rumble comes up through the moss, so low that you feel it more than hear it."]],"repeat":[["","The camp lifts and settles with his breath."]]}]},"gate":{"title":"Limerick: the courtyard","spawn":[6,9],"party":{"broc":[9,6],"heron":[7,6],"pig":[3,7],"rooster":[8,7],"hedgehog":[4,6]},"cast":{},"evidence":[],"plate":{"image":"res://episode/art/courtyard_painted.jpg","quad":[[255,295],[1130,295],[1295,645],[85,650]],"cols":[1.0,12.0],"rows":[1.0,10.0],"foreground":[[[566,652],[568,610],[585,575],[615,552],[655,540],[690,536],[725,540],[765,552],[795,575],[812,610],[814,652],[772,652],[770,625],[756,600],[735,584],[712,576],[690,574],[668,576],[645,584],[624,600],[610,625],[608,652]]],"lights":[{"img":[690,215],"color":"ffc680","radius":600.0,"strength":1.0,"glow":0.07,"sq":4.0},{"img":[200,262],"color":"ffa850","radius":340.0,"strength":0.85,"glow":0.16,"flicker":true},{"img":[95,432],"color":"ffa850","radius":340.0,"strength":0.85,"glow":0.16,"flicker":true},{"img":[1188,268],"color":"ffa850","radius":340.0,"strength":0.85,"glow":0.16,"flicker":true},{"img":[1288,436],"color":"ffa850","radius":340.0,"strength":0.85,"glow":0.16,"flicker":true}]},"things":[{"id":"gate_exit","kind":"exit","tile":[6,0],"label":"Castle door","action":"gate_exit","color":"d8b45a"},{"id":"eagle","kind":"prop","tile":[2,1],"label":"White-tailed eagle (carved)","learn":["limerick.titan"],"color":"8a7a60","lines":[["Maeve","A carved eagle over the door, wings wide. It looks like it is about to leave the wall."]],"repeat":[["Maeve","Limerick's titan, in stone."]]},{"id":"swan","kind":"npc","tile":[6,4],"label":"Swan","color":"e8e4dc","lines":[["Swan","Welcome to Limerick, my queen."]],"repeat":[["Swan","Whenever you are ready, my queen. The door is open."]]},{"id":"puffin","kind":"npc","tile":[7,3],"label":"Puffin","color":"d9a05a","lines":[["Puffin","Rest, my queen. Ask the castle anything."]],"repeat":[["Puffin","Rest, my queen. Ask the castle anything."]]},{"id":"peregrine","kind":"npc","tile":[5,3],"label":"Peregrine","color":"8fa6b8","lines":[["Peregrine","After you, my queen."]],"repeat":[["Peregrine","After you, my queen."]]}]},"hall":{"title":"Limerick: the courtyard","spawn":[6,2],"party":{"broc":[9,6],"heron":[7,6],"pig":[3,7],"rooster":[8,7],"hedgehog":[4,6]},"cast":{"swan":[8,3],"peregrine":[4,3],"puffin":[9,4]},"evidence":[],"plate":{},"things":[{"id":"to_map_room","kind":"exit","tile":[6,0],"label":"Castle door: the map room","action":"to_map_room","color":"d8b45a"},{"id":"notice","kind":"prop","tile":[4,1],"label":"Notice","counts":true,"color":"c9b98a","lines":[["Notice","BY ORDER OF THE KING. Marsh-kin and water-kin keep to the lower town after the bell. Passage upward by written leave only. John of Limerick."],["Maeve","A notice like that does not go up in a day. The nails have rusted."]],"repeat":[["Maeve","Marsh-kin and water-kin, kept to the lower town. Under a king I came here to honour."]]},{"id":"plaque","kind":"prop","tile":[8,1],"label":"The Shannon Accord","learn":["limerick.alliances"],"counts":true,"color":"b8a070","lines":[["Plaque","THE SHANNON ACCORD. Limerick and Roscommon share the river toll and send help when the other asks. Renewed by every visit."],["Maeve","My name is on the last renewal, beside John's. We have not met since."]],"repeat":[["Maeve","Renewed by every visit. The last one was ten years ago."]]},{"id":"washer","kind":"npc","tile":[2,5],"label":"Washerwoman","counts":true,"color":"9aa86a","lines":[["Washerwoman","On a normal morning I would have eighty sheets on the line. Nobody has told us why today is different."],["Maeve","Different how?"],["Washerwoman","Quiet. The kind of quiet where nobody wants to be the first to say what they think."]],"repeat":[["Washerwoman","I have said enough, my queen. Forgive me."]]},{"id":"clerk","kind":"npc","tile":[10,6],"label":"Marsh-born clerk","learn":["galway.ruler","galway.alliances"],"counts":true,"color":"6a9aa8","lines":[["Clerk","I carried the king's letters for eleven years. Then the order came that marsh-kin keep to the lower town. Same letters, same hands. Now I carry nothing."],["Maeve","Who gave the order?"],["Clerk","The king. Who else? Envoys from Galway came three times this season. Nobody walked them to the lower town."]],"repeat":[["Clerk","Galway's envoys, three times. I counted. Nobody else did."]]},{"id":"peregrine_hall","kind":"npc","tile":[4,3],"label":"Peregrine","color":"8fa6b8","lines":[["Peregrine","You may go anywhere in the castle, my queen, except the stairs down. Those are for Swan to open."],["Maeve","What is below?"],["Peregrine","Ask Swan."]],"repeat":[["Peregrine","Ask Swan, my queen."]]},{"id":"swan_hall","kind":"npc","tile":[8,3],"label":"Swan","action":"swan_end","color":"e8e4dc"},{"id":"puffin_hall","kind":"npc","tile":[9,4],"label":"Puffin","color":"d9a05a","lines":[["Puffin","Rest, my queen. Ask the castle anything."]],"repeat":[["Puffin","Rest, my queen."]]}]},"map_room":{"title":"Limerick: the map room","spawn":[1,3],"party":{"heron":[2,2],"pig":[2,4],"broc":[4,5],"rooster":[4,1],"hedgehog":[1,5]},"cast":{},"evidence":[],"plate":{"image":"res://episode/art/map_room_painted.jpg","quad":[[258,450],[1412,450],[1700,880],[-40,880]],"cols":[1.0,8.0],"rows":[1.0,6.0],"foreground":[[[552,452],[1062,452],[1088,560],[521,560]]],"lights":[{"img":[780,330],"color":"c4d4ff","radius":900.0,"strength":0.6,"glow":0.0,"flash_gain":1.3},{"img":[545,350],"color":"ffa850","radius":460.0,"strength":0.85,"glow":0.12,"flick":"fire"},{"img":[1180,330],"color":"ff9a3c","radius":700.0,"strength":1.15,"glow":0.22,"flick":"fire"},{"img":[105,350],"color":"ffb060","radius":360.0,"strength":0.6,"glow":0.08,"flick":"candle","draught":true},{"img":[283,290],"color":"ffb060","radius":360.0,"strength":0.5,"glow":0.08,"flick":"candle","draught":true},{"img":[1100,170],"color":"ffb868","radius":330.0,"strength":0.5,"glow":0.1,"flick":"candle"},{"img":[1258,190],"color":"ffb868","radius":330.0,"strength":0.5,"glow":0.1,"flick":"candle"},{"img":[1500,340],"color":"c4d4ff","radius":520.0,"strength":0.3,"glow":0.0,"flash_gain":0.9,"window":1}],"flames":[{"img":[1180,392],"w":120.0,"h":105.0,"tongues":4,"light":2},{"img":[545,380],"w":44.0,"h":52.0,"tongues":3,"light":1},{"img":[1100,178],"w":11.0,"h":24.0,"tongues":1,"light":5},{"img":[1258,203],"w":11.0,"h":24.0,"tongues":1,"light":6},{"img":[108,372],"w":13.0,"h":28.0,"tongues":1,"light":3},{"img":[284,308],"w":13.0,"h":28.0,"tongues":1,"light":4}],"embers":[{"img":[1180,385],"w":90.0,"rate":0.7,"light":2},{"img":[545,372],"w":30.0,"rate":0.4,"light":1}],"window_storm":[[700,340],[700,205],[710,160],[740,118],[782,96],[826,118],[857,160],[868,205],[868,340]],"window_storm_east":[[[1393,206],[1408,200],[1410,335],[1393,345]],[[1568,302],[1580,270],[1598,288],[1600,300],[1600,420],[1568,430]]],"char_scale":0.8},"things":[{"id":"to_hall","kind":"exit","tile":[0,3],"label":"Back to the hall","action":"to_hall","color":"d8b45a"},{"id":"county_table","kind":"prop","tile":[3,1],"size":[3,4],"label":"County table","action":"lore_table","color":"7a6544"},{"id":"swan","kind":"npc","tile":[6,2],"label":"Swan","color":"e8e4dc","lines":[["Swan","Read the table as long as you wish, my queen. It will not run out of patience."],["Maeve","And you, Swan? How long is your patience?"],["Swan","Longer than it should be. Look first. I will keep my word about the rest."]],"repeat":[["Swan","The table is yours, my queen."]]},{"id":"puffin","kind":"npc","tile":[6,4],"label":"Puffin","color":"d9a05a","lines":[["Puffin","Forgive me for the slip earlier. It has been a very long night."],["Maeve","You corrected yourself very quickly."],["Puffin","I did, my queen. I am sorry for it. Swan has the right of the telling, and the weight of it. Ask him, when he is ready."]],"repeat":[["Puffin","A long night, my queen."]]},{"id":"peregrine","kind":"npc","tile":[7,5],"label":"Peregrine","color":"8fa6b8","lines":[["Peregrine","If the table is wrong about anything, say so. It is only ink."],["Maeve","You said Limerick wrote to Clare all autumn. What did you expect Clare to say?"],["Peregrine","Something with a ruler's name on it. I have begun to wonder who is reading our letters."]],"repeat":[["Peregrine","It is only ink, my queen."]]}]},"corridor":{"title":"Limerick: the broken corridor","spawn":[2,3],"party":{"broc":[3,1],"heron":[5,1],"hedgehog":[4,2],"pig":[1,2],"rooster":[2,4]},"cast":{},"evidence":[],"plate":{"image":"res://episode/art/corridor_painted.jpg","quad":[[335,492],[1372,492],[1478,738],[238,738]],"cols":[1.0,13.0],"rows":[1.0,5.0],"lights":[{"img":[577,246],"color":"ffb060","radius":470.0,"strength":0.75,"glow":0.1,"flick":"candle"},{"img":[930,200],"color":"ff9a60","radius":780.0,"strength":0.9,"glow":0.0,"flick":"fire"},{"img":[1470,470],"color":"ff8a48","radius":840.0,"strength":1.15,"glow":0.12,"flick":"fire"}],"flames":[{"img":[577,250],"w":18.0,"h":38.0,"tongues":1,"light":0},{"img":[1432,540],"w":96.0,"h":84.0,"tongues":4,"light":2},{"img":[930,226],"w":180.0,"h":52.0,"tongues":4,"light":1}],"embers":[{"img":[1430,545],"w":120.0,"rate":0.85,"light":2},{"img":[930,226],"w":230.0,"rate":0.6,"light":1}],"steam":[{"img":[930,226],"n":8,"r":16.0,"rise":130.0,"drift":34.0,"a":0.15,"speed":0.1},{"img":[1450,420],"n":6,"r":14.0,"rise":110.0,"drift":-22.0,"a":0.12,"speed":0.12}],"char_scale":1.7},"things":[{"id":"to_courtyard","kind":"exit","tile":[13,2],"label":"The breach to the courtyard","action":"to_courtyard","color":"d8b45a"},{"id":"swan","kind":"npc","tile":[1,1],"label":"Swan","color":"e8e4dc","lines":[["Swan","The breach leads to the courtyard, my queen. It is the quickest way to the gates."]],"repeat":[["Swan","East, my queen. Through the gap."]]},{"id":"puffin","kind":"npc","tile":[1,4],"label":"Puffin","color":"d9a05a","lines":[["Puffin","The engineer is on my arm. We are not slowing down."]],"repeat":[["Puffin","We are with you, my queen."]]},{"id":"peregrine","kind":"npc","tile":[3,4],"label":"Peregrine","color":"8fa6b8","lines":[["Peregrine","I will take the rear. Go on, my queen."]],"repeat":[["Peregrine","Go on, my queen."]]},{"id":"beam","kind":"prop","tile":[6,1],"size":[2,2],"label":"Fallen beam","color":"7a6040","lines":[["Maeve","A roof beam as thick as a man, snapped like kindling. It did not rot. Something hit it."]],"repeat":[["Maeve","Snapped, not rotted."]]},{"id":"roof_hole","kind":"prop","tile":[8,1],"size":[2,2],"label":"The broken roof","color":"b09070","lines":[["Maeve","The roof is open to the sky, and the sky is orange. Something very large moves across it, and the whole corridor shivers."]],"repeat":[["Maeve","The sky is the wrong colour."]]},{"id":"shield","kind":"prop","tile":[10,1],"label":"A dropped shield","color":"8a3a30","lines":[["Maeve","A guard's shield, left behind in the run. The strap is still buckled. He never stopped to take it off."]],"repeat":[["Maeve","He did not stop for it."]]}]},"courtyard_ruin":{"title":"Limerick: the courtyard, broken","spawn":[3,5],"party":{"heron":[2,4],"broc":[2,5],"hedgehog":[1,6],"pig":[3,6],"rooster":[3,4]},"cast":{},"evidence":[],"plate":{"image":"res://episode/art/courtyard_ruin_greybox.png","quad":[[459,298],[917,298],[1013,617],[363,617]],"cols":[1.0,12.0],"rows":[1.0,10.0],"lights":[{"img":[812,422],"color":"ff8a40","radius":520.0,"strength":1.0,"glow":0.14,"flick":"fire"},{"img":[506,473],"color":"ff8a40","radius":420.0,"strength":0.9,"glow":0.12,"flick":"fire"},{"img":[844,314],"color":"ffa050","radius":320.0,"strength":0.6,"glow":0.08,"flick":"fire"},{"img":[1019,304],"color":"ff6a38","radius":900.0,"strength":1.2,"glow":0.1,"flick":"fire"}],"flames":[{"img":[812,410],"w":70.0,"h":90.0,"tongues":4,"light":0},{"img":[506,462],"w":50.0,"h":70.0,"tongues":3,"light":1},{"img":[844,308],"w":24.0,"h":36.0,"tongues":2,"light":2}],"embers":[{"img":[812,410],"w":90.0,"rate":0.9,"light":0},{"img":[506,462],"w":70.0,"rate":0.7,"light":1}],"char_scale":1.3},"things":[{"id":"ruin_exit","kind":"exit","tile":[6,9],"label":"The outer gate","action":"ruin_exit","color":"d8b45a"},{"id":"swan","kind":"npc","tile":[5,5],"label":"Swan","color":"e8e4dc","lines":[["Swan","South, my queen. The outer gate. If it stands, it is the way out of this."]],"repeat":[["Swan","The gate, my queen. We must reach the gate."]]},{"id":"puffin","kind":"npc","tile":[5,3],"label":"Puffin","color":"d9a05a","lines":[["Puffin","Keep the engineer between us and the wall. I will not lose him again."]],"repeat":[["Puffin","Stay close, my queen."]]},{"id":"peregrine","kind":"npc","tile":[5,6],"label":"Peregrine","color":"8fa6b8","lines":[["Peregrine","Soldiers on the east wall, and none of them ours. I count more coming over."]],"repeat":[["Peregrine","More coming over."]]},{"id":"ruin_masonry","kind":"prop","tile":[2,3],"size":[2,1],"label":"Fallen masonry","color":"a89c88","lines":[["Maeve","A carved lintel, snapped in two. Whoever raised this hall was proud of it."]],"repeat":[["Maeve","Proud stone, in pieces."]]},{"id":"ruin_slab","kind":"prop","tile":[5,4],"label":"A toppled slab","color":"8c8478","lines":[["Maeve","A flagstone the size of a door, thrown across the yard. Nobody lifted that."]],"repeat":[["Maeve","Thrown, not dropped."]]},{"id":"ruin_cart","kind":"prop","tile":[8,6],"size":[2,1],"label":"Burning cart","color":"c8742c","lines":[["Maeve","A supply cart, burning on its side. The driver has gone and left the fire."]],"repeat":[["Maeve","The fire is all that is left of it."]]},{"id":"ruin_stall","kind":"prop","tile":[2,6],"label":"A bread stall","color":"b8803c","lines":[["Maeve","A baker's stall, afire. Loaves lie scattered in the road, and nobody is picking them up."]],"repeat":[["Maeve","Bread in the road."]]}]},"workshop":{"title":"Limerick: the workshop below","spawn":[4,6],"party":{"pig":[5,9],"rooster":[8,8]},"cast":{},"evidence":["clare_letters","invasion_maps","mech","orders"],"plate":{"image":"res://episode/art/workshop_painted.jpg","quad":[[336,400],[1376,400],[1530,838],[212,838]],"cols":[1.0,12.0],"rows":[1.0,10.0],"lights":[{"img":[525,495],"color":"ff9a3c","radius":620.0,"strength":1.0,"glow":0.18,"flick":"fire"},{"img":[590,150],"color":"ffb060","radius":520.0,"strength":0.6,"glow":0.1,"flick":"candle","lamp":0},{"img":[1105,155],"color":"ffb060","radius":520.0,"strength":0.6,"glow":0.1,"flick":"candle","lamp":1},{"img":[390,300],"color":"ffc070","radius":330.0,"strength":0.5,"glow":0.08,"flick":"candle"},{"img":[850,250],"color":"9fe8b0","radius":480.0,"strength":0.35,"glow":0.0,"flick":"pulse","lamp":"both"}],"flames":[{"img":[527,512],"w":58.0,"h":30.0,"tongues":3,"light":0},{"img":[390,302],"w":12.0,"h":26.0,"tongues":1,"light":3}],"embers":[{"img":[525,495],"w":95.0,"rate":0.8,"light":0}],"steam":[{"img":[1108,255],"n":7,"r":10.0,"rise":110.0,"drift":36.0,"a":0.2,"speed":0.17}],"blinks":[{"g":"mech","img":[824,293],"rx":15.5,"ry":14.5,"color":"80833f","line":"3f4120"},{"g":"mech","img":[944,291],"rx":15.5,"ry":14.5,"color":"80833f","line":"3f4120"},{"g":"eng","img":[1354,563],"rx":11.0,"ry":10.0,"color":"bf9a48","line":"5a3f1a"},{"g":"eng","img":[1387,573],"rx":11.0,"ry":10.0,"color":"bf9a48","line":"5a3f1a"}],"dark_patches":[{"img":[590,150],"w":70.0,"h":70.0,"a":0.97,"lamp":0},{"img":[590,190],"w":200.0,"h":190.0,"a":0.55,"lamp":0},{"img":[1105,155],"w":70.0,"h":70.0,"a":0.97,"lamp":1},{"img":[1105,195],"w":200.0,"h":190.0,"a":0.55,"lamp":1},{"img":[850,360],"w":400.0,"h":280.0,"a":0.9,"lamp":"both"},{"img":[850,340],"w":230.0,"h":210.0,"a":0.75,"lamp":"both"}],"char_scale":1.7},"things":[{"id":"clare_letters","kind":"prop","tile":[1,1],"size":[1,2],"label":"Correspondence desk","learn":["clare.alliances"],"color":"7a6544","lines":[["","Letters in a clerk's neat hand, tied in bundles by month. Every one carries Clare's seal. None carries a ruler's name."],["Maeve","Clare asked Limerick's engineers for their drawings, twice. Then asked who had approved the second set."],["Broc","And the last one is not from the clerk at all. Different hand, shorter, no seal. It only says: stop."],["Ruairí","A clerk writing for a ruler who never signs. Where I come from, that is called a front."]],"repeat":[["Maeve","Clare wrote all autumn. Somebody wrote back for Limerick, and then somebody stopped."]]},{"id":"invasion_maps","kind":"prop","tile":[11,1],"size":[1,2],"label":"Map table","color":"7a6544","lines":[["","A flat map of the Shannon crossings, pinned at the corners. Red arrows run east from Limerick, across the river, and stop at one small circle."],["Maeve","That is my camp."],["Ruairí","Dates beside each arrow. The last is nine days from now."],["Maeve","A march on Roscommon, drawn at Limerick's own table. While Limerick's knights smiled at my gate."],["Donncha","They drew the arrows so neatly. Somebody enjoyed that. That is the part I do not like."]],"repeat":[["Maeve","Nine days. They drew my camp with a circle round it."]]},{"id":"mech","kind":"prop","tile":[5,1],"size":[3,2],"label":"The frog machine","color":"5a6a4a","lines":[["","A frog of riveted green plate, as tall as a doorway, hanging in its cradle by two chains. A glass dome sits where its head should be, with a seat for one inside. Its eyes are lit. Not by lamplight."],["Broc","The joints are Limerick work. The dome is not. I have never seen glass like that, and I have never seen a seat so small."],["Swan","It was to be our answer to the titans, my queen. It was built with Clare's hands and Clare's drawings."],["Maeve","A machine to stand against a titan. And a seat for one. Who was meant to sit in it?"],["Swan","That is part of what I must show you."],["Donncha","Somebody measured that seat for somebody. You do not do that for a machine you mean to give away."]],"repeat":[["","The frog's lit eyes follow nothing. The chains creak very slightly."]]},{"id":"orders","kind":"prop","tile":[4,1],"size":[1,2],"label":"Sealed orders","color":"7a6544","lines":[["","A small table half-hidden behind the forge chimney. One sheet lies on it under a red seal, written in a firm, unhurried hand."],["Maeve","'The Queen of Roscommon is to be received with every courtesy, and held, until the Accord is yielded.' Held."],["Peregrine","Those orders were never carried out, my queen."],["Maeve","Because you chose not to? Or because you could not?"],["Peregrine","Look at the rest of the room before you decide which."],["Ruairí","Held. Courteously. And there are rings on that wall for the holding. I counted them when we came in."]],"repeat":[["Maeve","Held. Courteously. Until I gave them what they wanted."]]},{"id":"swan","kind":"npc","tile":[6,4],"label":"Swan","color":"e8e4dc","lines":[["Swan","Take your time, my queen. Everything I have to say is in this room already."]],"repeat":[["Swan","Look first, my queen."]]},{"id":"puffin","kind":"npc","tile":[1,7],"label":"Puffin","color":"d9a05a","lines":[["Puffin","I would rather stay by the stairs, if it is all the same to you."]],"repeat":[["Puffin","By the stairs, my queen."]]},{"id":"peregrine","kind":"npc","tile":[1,3],"label":"Peregrine","color":"8fa6b8","lines":[["Peregrine","Ask the room, my queen. It will not flatter any of us."]],"repeat":[["Peregrine","Ask the room."]]},{"id":"engineer","kind":"npc","tile":[11,7],"label":"The chained engineer","color":"8a9a5a","lines":[["","A frog in a stained engineer's apron sits in the straw with his wrists chained to the wall. He looks up slowly, as if it has been a long time since anyone came down the stairs without a key."],["Engineer","You are the queen from the east. They said you would come."],["Maeve","Who are you, and why are you in chains?"],["Engineer","I am an engineer of Clare. They hold us for our hands, not for our word. I do not know where the others are. One of us got out, I am told."],["Engineer","Look at what is in this room, majesty. Then ask Swan where his king is, and watch his face when he answers."]],"repeat":[["Engineer","Look at the room, majesty. Then ask him."]],"late":[["Engineer","You have seen it all, then. Good. I will tell you what we were told."],["Engineer","They said it was a tool: a frog to carry people over rivers. Then the drawings changed. The seat grew a lid, the tongue grew a weapon, and the king stopped asking questions about the river."],["Maeve","And your people said so?"],["Engineer","We said so. He told us to finish it. After that, nobody asked us anything at all."],["Engineer","Whatever the knights did to him, majesty, I will not tell you he did not earn the first of it. It is the last of it I cannot speak to."]],"late_repeat":[["Engineer","The last of it, majesty. Ask Swan for the last of it."]]}]}},"topics":{"pig":[{"id":"pot","label":"What's in the pot?","lines":[["Donncha","Turnip, barley, the last of the bacon, and a handful of wild garlic Aoife found on the way up."],["Maeve","Bacon, Donncha?"],["Donncha","No relation. I asked."],["Donncha","A quarter of an hour. Less, if Ruairí stops looking at it."]]},{"id":"tarbh","label":"Does Tarbh ever eat?","lines":[["Donncha","I leave a sack of turnips by his tail every night. Gone by morning, every time."],["Maeve","So he eats them."],["Donncha","Either he does, or the hedgehog does. I have never been brave enough to sit up and find out."]]}],"rooster":[{"id":"road","label":"The road ahead","lines":[["Ruairí","Open country from here to Limerick. No cover for a mile either side of the road."],["Maeve","Good for seeing them coming."],["Ruairí","Good for them seeing us, too. A titan is not a quiet way to travel, my queen."]]},{"id":"sleep","label":"When did you last sleep?","lines":[["Maeve","Ruairí. When did you last sleep?"],["Ruairí","Before the last full moon."],["Maeve","That was nearly a month ago."],["Ruairí","Then I am well ahead, and I can afford one more night."]]}],"heron":[{"id":"view","label":"What can you see?","lines":[["Aoife","From his back you can see half the country by moonlight. Every fire in it, too."],["Maeve","Any we should worry about?"],["Aoife","One, in the wood below us. It went out the moment I looked at it."]]},{"id":"bow","label":"Restringing your bow?","lines":[["Maeve","You are restringing it again."],["Aoife","The damp gets into the string up here. A wet string throws wide."],["Aoife","I would rather be dry and dull than wet and wrong."]]}],"broc":[{"id":"walls","label":"Limerick's walls","lines":[["Broc","My grandfather laid stone on Limerick's east wall. The only work he ever said he was proud of."],["Maeve","Then you will see it tomorrow."],["Broc","I will. And if they have let it go, somebody will hear about it."]]},{"id":"carving","label":"What are you carving?","lines":[["Broc","A spoon. For Donncha. He has lost three since Roscommon."],["Maeve","He says he is bringing his own into Limerick."],["Broc","Aye. This one."]]}],"hedgehog":[{"id":"ears","label":"Scratch behind its ears","lines":[["","You find the soft place behind its ear. A back foot starts to thump against the moss, slowly at first, then faster."],["","Far beneath you Tarbh rumbles, as if he can feel it too."]]},{"id":"saddle","label":"Loosen its saddle","lines":[["","The straps are worn soft and the buckles are cold. You let the girth out a notch for the night."],["","The hedgehog lets out a long, grateful breath through its nose."]]}]},"party":{"broc":{"label":"Broc","talk":{"camp":{"lines":[["Broc","There is soil up here a hand deep. Hundreds of years of moss and seed on his hide. I dug a little and hit him."],["Maeve","Please do not dig into Tarbh."],["Broc","I put it back. He did not notice. He carried your mother to Limerick too, did he not? In the years the two counties still met."],["Maeve","Every summer, for the Accord."],["Broc","Aye. You are hoping it will be like that again."],["Maeve","I am."],["Broc","Good. Hope is a fine thing to carry. Carry a pick with it."]],"repeat":[["Broc","Hope, and a pick. Goodnight, my queen."]]},"gate":["Whatever else, the stonework is honest.","Honest stone. I'll say that for Limerick."],"hall":["Look at the beams. Nobody has repaired these in years.","Years, I'd say."],"map_room":["Maps do not lie. The people holding them do. And look at the Shannon: nobody inks a line that heavy by accident.","Maps do not lie."],"workshop":["A forge this hot, and a machine this clean. Somebody was working here until very recently.","Recently."],"corridor":["The beam took the guards' post and not much else. Whoever built this corridor built it well, and it still came down.","Well built, and it still came down."]}},"heron":{"label":"Aoife","talk":{"camp":{"lines":[["Aoife","No owls in the woods below tonight. Nothing calling at all. I do not like a quiet wood."],["Maeve","Perhaps they are asleep. Some of us would like to be."],["Aoife","Perhaps. May I ask you something, my queen? In Limerick, will they look at me the way they look at the marsh birds?"],["Maeve","You are a heron of Roscommon and an archer of my guard. They will look at you the way they look at me."],["Aoife","That is what worries me. I hear Limerick's eyes have narrowed."],["Maeve","Then we will open them."],["Aoife","Go to sleep. I will keep watching the quiet."]],"repeat":[["Aoife","Still no owls."]]},"gate":["Watch the carved eagle. Something is always watching from above here.","Keep one eye on the sky."],"hall":["Listen. No birds. Not even sparrows.","Not one."],"map_room":["Clare is blank on this table. Why would Limerick not know Clare?","Clare. Blank."],"workshop":["Two chains on the machine and one set on the frog. Something here was meant to be kept still.","Kept still."],"corridor":["I watched the dust come down the stairwell and counted. Nobody has come through here since.","Nobody since."]}},"pig":{"label":"Donncha","talk":{"camp":{"lines":[["Donncha","My queen. Taste this and tell me it needs more salt. It does not. I just like hearing it."],["Maeve","It needs nothing, Donncha. It never does."],["Donncha","Good. Then I will say what I have been chewing on all day. The kitchens in Limerick. They say John's cooks feed three hundred a night."],["Maeve","And you want to see them."],["Donncha","I want to see if they will let a pig through the door. They say the lower town is for marsh-kin now. Nobody says where pigs go."],["Maeve","Pigs go where their queen goes. You are with me."],["Donncha","Then I will go in by the front door. And I will bring my own spoon."]],"repeat":[["Donncha","The front door, and my own spoon. Go and rest, my queen."]]},"gate":["I have not smelled bread yet. That is what worries me.","No bread."],"hall":["The washerwoman is frightened. People in kitchens notice things.","Ask the kitchens."],"map_room":["Nobody has put sweets on this table, and I checked.","Still no sweets."],"workshop":["It smells of hot iron and old straw, and under that, fear. The prisoner's, I think.","Fear. Straw. Iron."],"corridor":["Plaster dust in everything. I will smell the kitchens through that for a week.","Plaster."],"courtyard_ruin":["Somebody left bread in the road. Nobody leaves bread. Everyone has run.","Bread, in the road."]}},"rooster":{"label":"Ruairí","talk":{"camp":{"lines":[["Ruairí","Third time round his back. The edge is too close on the west side. One roll in your sleep and you are over. I would move the tent, if it were up to me."],["Maeve","It is not, and the tent stays. Sit down for once."],["Ruairí","I will sit when we are inside a wall. Ten years since you saw John, my queen. Ten years is long enough for a man to change his mind about a friend."],["Maeve","He wrote to me in his own hand."],["Ruairí","A hand can be made to write anything. Forgive me. Someone in this company has to think the worst, and Donncha will not do it."],["Maeve","Think it, then. And thank you for it."],["Ruairí","I will take the first watch. And the second."]],"repeat":[["Ruairí","The first watch, and the second. Sleep, my queen."]]},"gate":["The knights are friendly. Friendly is how it starts.","Stay in sight of the door."],"hall":["I like this less every minute. Stay in sight of the door.","Door. Sight. Stay."],"map_room":["I can see the whole room from this side, and the only door. Swan is standing nearer it than I would like.","One door."],"workshop":["One stair up, one door. Everyone behind me. I mean it.","One stair."],"corridor":["Single file through the gap. I go first, you go second, and anyone behind me keeps their head down.","Single file."],"courtyard_ruin":["Walls on three sides, one gate, and the fighting is on the east. Keep to the south and keep moving.","South. Keep moving."]}},"hedgehog":{"label":"Hedgehog","talk":{"camp":{"lines":[["","The hedgehog has curled itself round the foot of your bedroll, spines flat, one eye open."],["Maeve","That is my bed, you know."],["","It shifts just enough to leave you exactly half, and closes the eye."],["","Under your hand its heart beats slow and steady. Whatever the night brings, it will be right here."]],"repeat":[["","One eye opens, and closes again."]]},"gate":["The hedgehog looks at you, then at the castle door, then back at you.","It lowers its great head and leans against you."],"hall":["The hedgehog will not go near the stairs.","It stays at your side."],"map_room":["The hedgehog sniffs a table leg, and sneezes.","Another sneeze."],"workshop":["The hedgehog sits down very close to the straw, and the prisoner offers it a hand.","It stays beside him."],"corridor":["The hedgehog presses against your side and will not look at the breach.","It stays pressed against you."],"courtyard_ruin":["The hedgehog bristles all along its back, facing east.","Still bristled."]}}}};
+const CAST={"cast":{"pig_idle":[0,0,243,420],"rooster_idle":[247,0,461,420],"heron_idle":[712,0,292,420],"broc_idle":[1008,0,327,420],"hedgehog_idle":[1339,0,530,420],"swan_idle":[0,424,234,420],"puffin_idle":[238,424,276,420],"peregrine_idle":[518,424,249,420],"officer":[771,424,426,420],"curl":[1201,424,299,300],"pig_00":[1504,424,149,224],"pig_01":[1657,424,148,224],"pig_02":[1809,424,148,224],"pig_03":[0,848,148,224],"pig_10":[152,848,148,224],"pig_11":[304,848,148,224],"pig_12":[456,848,148,224],"pig_13":[608,848,149,224],"pig_20":[761,848,148,224],"pig_21":[913,848,148,224],"pig_22":[1065,848,148,224],"pig_23":[1217,848,148,224],"pig_30":[1369,848,148,224],"pig_31":[1521,848,148,224],"pig_32":[1673,848,148,224],"pig_33":[1825,848,148,224],"rooster_00":[0,1076,173,224],"rooster_01":[177,1076,173,224],"rooster_02":[354,1076,173,224],"rooster_03":[531,1076,173,224],"rooster_10":[708,1076,173,224],"rooster_11":[885,1076,174,224],"rooster_12":[1063,1076,174,224],"rooster_13":[1241,1076,173,224],"rooster_20":[1418,1076,173,224],"rooster_21":[1595,1076,173,224],"rooster_22":[1772,1076,173,224],"rooster_23":[0,1304,174,224],"rooster_30":[178,1304,173,224],"rooster_31":[355,1304,174,224],"rooster_32":[533,1304,174,224],"rooster_33":[711,1304,174,224],"heron_00":[889,1304,170,224],"heron_01":[1063,1304,169,224],"heron_02":[1236,1304,170,224],"heron_03":[1410,1304,170,224],"heron_10":[1584,1304,169,224],"heron_11":[1757,1304,170,224],"heron_12":[0,1532,169,224],"heron_13":[173,1532,169,224],"heron_20":[346,1532,169,224],"heron_21":[519,1532,170,224],"heron_22":[693,1532,170,224],"heron_23":[867,1532,170,224],"heron_30":[1041,1532,169,224],"heron_31":[1214,1532,169,224],"heron_32":[1387,1532,170,224],"heron_33":[1561,1532,169,224],"broc_00":[1734,1532,177,224],"broc_01":[0,1760,178,224],"broc_02":[182,1760,177,224],"broc_03":[363,1760,177,224],"broc_10":[544,1760,178,224],"broc_11":[726,1760,177,224],"broc_12":[907,1760,177,224],"broc_13":[1088,1760,177,224],"broc_20":[1269,1760,177,224],"broc_21":[1450,1760,177,224],"broc_22":[1631,1760,177,224],"broc_23":[1812,1760,177,224],"broc_30":[0,1988,177,224],"broc_31":[181,1988,177,224],"broc_32":[362,1988,177,224],"broc_33":[543,1988,177,224],"hedgehog_00":[724,1988,244,224],"hedgehog_01":[972,1988,245,224],"hedgehog_02":[1221,1988,244,224],"hedgehog_03":[1469,1988,245,224],"hedgehog_10":[1718,1988,245,224],"hedgehog_11":[0,2216,245,224],"hedgehog_12":[249,2216,244,224],"hedgehog_13":[497,2216,245,224],"hedgehog_20":[746,2216,244,224],"hedgehog_21":[994,2216,245,224],"hedgehog_22":[1243,2216,244,224],"hedgehog_23":[1491,2216,244,224],"hedgehog_30":[1739,2216,244,224],"hedgehog_31":[0,2444,244,224],"hedgehog_32":[248,2444,245,224],"hedgehog_33":[497,2444,245,224],"swan_00":[746,2444,149,224],"swan_01":[899,2444,149,224],"swan_02":[1052,2444,149,224],"swan_03":[1205,2444,149,224],"swan_10":[1358,2444,149,224],"swan_11":[1511,2444,149,224],"swan_12":[1664,2444,149,224],"swan_13":[1817,2444,149,224],"swan_20":[0,2672,149,224],"swan_21":[153,2672,149,224],"swan_22":[306,2672,149,224],"swan_23":[459,2672,149,224],"puffin_00":[612,2672,163,224],"puffin_01":[779,2672,163,224],"puffin_02":[946,2672,163,224],"puffin_03":[1113,2672,163,224],"puffin_10":[1280,2672,163,224],"puffin_11":[1447,2672,163,224],"puffin_12":[1614,2672,163,224],"puffin_13":[1781,2672,163,224],"puffin_20":[0,2900,163,224],"puffin_21":[167,2900,163,224],"puffin_22":[334,2900,163,224],"puffin_23":[501,2900,163,224],"peregrine_00":[668,2900,142,224],"peregrine_01":[814,2900,141,224],"peregrine_02":[959,2900,141,224],"peregrine_03":[1104,2900,142,224],"peregrine_10":[1250,2900,141,224],"peregrine_11":[1395,2900,141,224],"peregrine_12":[1540,2900,141,224],"peregrine_13":[1685,2900,141,224],"peregrine_20":[1830,2900,141,224],"peregrine_21":[0,3128,141,224],"peregrine_22":[145,3128,141,224],"peregrine_23":[290,3128,142,224],"maeve_20":[436,3128,268,222],"maeve_21":[708,3128,268,222],"maeve_22":[980,3128,268,222],"maeve_23":[1252,3128,268,222]},"fire":{"maeve":{"frames":[[[0,39],[1,2],[0,45]],[[4,3],[5,3],[6,3],[7,3],[4,3],[5,3],[6,3],[7,3],[0,6]],[[8,5],[9,5],[10,10],[9,4],[11,13],[8,3],[0,4]],[[12,6],[13,8],[12,5],[15,10],[12,6],[0,5]]],"rects":[[37,15,242,290],[351,14,242,290],[662,13,246,292],[976,13,247,292],[32,331,262,286],[348,331,244,282],[662,331,251,280],[972,333,235,278],[48,642,230,288],[360,642,218,288],[670,643,215,287],[976,643,255,287],[44,955,238,289],[355,956,249,288],[668,954,252,290],[976,968,223,275]]},"rooster":{"frames":[[[0,39],[1,2],[0,45]],[[4,5],[5,3],[6,3],[7,4],[6,3],[5,3],[4,3],[5,3],[6,3],[7,4],[0,5]],[[8,5],[9,6],[10,11],[9,4],[8,4],[0,6]],[[12,5],[13,4],[14,9],[13,4],[15,12],[12,6],[15,8],[0,5]]],"rects":[[36,6,257,298],[350,6,257,298],[664,11,256,293],[978,37,256,267],[36,318,258,299],[350,321,258,296],[663,328,258,289],[978,333,257,284],[51,634,243,296],[361,635,246,296],[664,630,256,301],[986,632,248,299],[48,949,245,295],[361,940,246,304],[674,943,247,301],[985,947,250,297]]},"heron":{"frames":[[[0,39],[1,2],[0,45]],[[4,4],[5,5],[6,15],[5,4],[7,6],[0,6]],[[8,5],[9,8],[10,5],[9,5],[8,4],[11,7],[0,5]],[[12,5],[13,4],[14,9],[13,4],[15,12],[12,6],[15,8],[0,5]]],"rects":[[43,5,234,295],[356,5,235,295],[670,10,235,290],[984,7,234,293],[40,318,236,295],[337,319,252,294],[628,327,273,286],[984,319,235,294],[43,636,234,291],[357,637,231,290],[670,633,235,294],[984,634,234,293],[43,947,234,293],[357,951,234,289],[656,946,249,294],[984,952,234,288]]},"broc":{"frames":[[[0,39],[1,2],[0,45]],[[4,3],[5,5],[6,2],[7,3],[6,3],[4,2],[5,4],[6,2],[7,5],[3,5],[0,6]],[[8,6],[9,4],[10,6],[9,3],[10,4],[11,9],[0,6]],[[12,5],[13,4],[14,9],[13,4],[15,12],[12,6],[15,8],[0,5]]],"rects":[[26,13,255,291],[340,13,255,291],[652,13,256,291],[964,40,258,264],[30,326,251,291],[351,311,244,306],[653,336,255,281],[963,348,259,269],[30,637,251,293],[347,636,248,295],[650,635,258,295],[971,633,251,298],[30,948,251,296],[343,947,252,297],[644,944,264,300],[962,950,260,294]]},"hedgehog":{"frames":[[[0,30],[2,13],[0,34],[3,4],[0,14]],[[4,5],[5,3],[6,3],[5,3],[4,3],[5,3],[6,4],[5,3],[7,7],[0,6]],[[8,6],[9,8],[10,3],[11,4],[8,5],[0,7]],[[12,7],[13,7],[14,7],[15,14],[13,6],[12,4],[0,8]]],"rects":[[22,31,282,245],[333,31,279,245],[639,34,277,242],[948,33,283,243],[22,346,282,242],[332,343,279,246],[640,344,279,244],[950,346,282,242],[22,662,282,241],[333,655,279,247],[640,648,280,255],[950,656,281,246],[22,975,282,241],[332,969,280,247],[640,966,279,250],[950,973,282,243]]},"pig":{"frames":[[[0,40],[2,2],[0,37]],[[4,3],[5,3],[6,3],[7,5],[6,2],[7,4],[6,2],[5,3],[4,2],[0,4]],[[8,4],[9,3],[10,5],[11,4],[2,2],[11,4],[2,2],[11,5],[0,4]],[[12,5],[13,4],[14,9],[13,4],[15,12],[12,6],[15,8],[0,5]]],"rects":[]}}};
+let c,t=0,fast=false,muted=false,audio=null;
+const cl=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>{k=cl(k);return k*k*(3-2*k)};
+function shadow(g,X,Y,w,h,d){
+ if(d<=0)return;g.save();g.translate(X,Y);g.scale(w,h);let v=g.createRadialGradient(0,0,0,0,0,1);v.addColorStop(0,'rgba(22,9,7,'+d+')');v.addColorStop(.5,'rgba(24,7,5,'+d*.67+')');v.addColorStop(1,'#190d0600');g.fillStyle=v;g.fillRect(-1,-1,2,2);g.restore()
+}
+const dents=[[.09,.62,.34,1],[.9,.36,.3,1],[.55,1.02,.26,.7],[.33,.04,.22,.6]];
+const clayCache=new Map();
+function clayStrip(x,y,w,h,paint,depth=7){
+ const W=Math.round(w),H=Math.round(h),key=[W,H,paint,depth].join('/');
+ let slab=clayCache.get(key);
+ if(!slab){
+  slab=document.createElement('canvas');slab.width=W+12;slab.height=H+depth+16;
+  const g=slab.getContext('2d',{willReadFrequently:true}),img=g.createImageData(slab.width,slab.height),data=img.data;
+  const base=[1,3,5].map(i=>parseInt(paint.slice(i,i+2),16));
+  const r=Math.min(H*.31,29),bevel=Math.min(16,H*.20),lean=Math.min(33,H*.24);
+  let seed=H*971+W;
+  const rn=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const ax=Array.from({length:W+10},(_,i)=>1.4*Math.sin(i*.029)+.77*Math.sin(i*.066)+.31*Math.sin(i*.214));
+  const ay=Array.from({length:H+depth+10},(_,i)=>1.3*Math.sin(i*.098)+.48*Math.sin(i*.32));
+  for(let b=0;b<H+depth+8;b++)for(let a=0;a<W+8;a++){
+   const Y=b-4-H/2+ax[a],X=a-4-W/2+lean*Y/H+ay[b];
+   const qx=Math.abs(X)-(W-lean)*.5+r;
+   const qy=Math.abs(Y)-H*.5+r;
+   const sd=(v)=>r-Math.min(Math.max(qx,v),0)-Math.sqrt(Math.max(0,qx)**2+Math.max(0,v)**2);
+   const d=sd(qy),back=sd(Math.abs(Y-depth)-H*.5+r);
+   if(Math.max(d,back)<-.5)continue;
+   const idx=((b+2)*slab.width+a+2)*4;
+   const edge=cl(1-d/bevel),nx=Math.sign(X)*cl((qx+2)/r),ny=Math.sign(Y)*cl((qy+2)/r);
+   let light=d<0?.46+.15*cl(back/depth):1.04-.18*edge-.32*edge*(ny+nx*.65);
+   const top=d<0?0:Math.max(0,-ny-.55*nx)*Math.max(0,1-Math.abs(edge-.57)*2.1);
+   const grain=rn()-.5;
+   let detail=14*grain+2.7*Math.sin(a*.054+b*.067)+2*Math.cos(a*.12-b*.021)+top*58;
+   // soft thumb dents
+   for(const [px,py,pr,deep] of dents){
+    const u=(b-H*py)/(H*pr),e=((a-W*px)/(H*pr*1.5))**2+u*u;
+    if(e<1.25)detail+=deep*(e<1?(26*u-10)*(1-e):0)+deep*Math.max(0,9*(1-Math.abs(e-1)*4))
+   }
+   if(d>3&&rn()<.0028) detail-=35;
+   for(let k=0;k<3;k++)data[idx+k]=base[k]*light+detail;
+   data[idx+3]=255*cl(Math.max(d,back)+.5)
+  }
+  g.putImageData(img,0,0);
+  if(clayCache.size>=48)clayCache.delete(clayCache.keys().next().value);
+  clayCache.set(key,slab)
+ }
+ c.save();c.shadowColor='#08030add';c.shadowBlur=4;c.shadowOffsetY=3;
+ c.drawImage(slab,x-6,y-6);c.restore()
+}
+const stamps=new Map();
+const inkFont=(size,heading)=>heading?'400 '+size+'px "Lilita One","Arial Black",Impact,Arial,sans-serif':'800 '+size+'px Nunito,Arial,sans-serif';
+function embossedLetters(word,sz,width,fg,bg){
+ const key=[word,sz,width,fg,bg].join('/');
+ if(stamps.has(key))return stamps.get(key);
+ const d=document.createElement('canvas'),m=1.16;
+ d.width=Math.ceil((width+sz*.4)*m);d.height=Math.ceil(sz*1.52*m);
+ const g=d.getContext('2d',{willReadFrequently:true}),a=d.width,b=d.height;
+ const x=a/2,y=b*.46,R=sz*m;
+ g.textAlign='center';g.textBaseline='middle';g.font=inkFont(R,true);
+ g.lineJoin='round';g.lineCap='round';
+ const rim=(v,dy,paint)=>{g.lineWidth=v*R;g.strokeStyle=paint;g.strokeText(word,x,y+dy*R,width*m)};
+ rim(.155,.078,'#0e080b');rim(.129,.018,bg);rim(.078,.049,'#50251c');
+ rim(.051,.031,'#915241');rim(.028,.014,'#884431');
+ g.fillStyle=fg;g.fillText(word,x,y,width*m);rim(.031,0,fg);
+ const img=g.getImageData(0,0,a,b),data=img.data;
+ let seed=341,noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const rel=new Float32Array(a*b);
+ for(let i=0;i<rel.length;i++){
+  const p=i*4;
+  rel[i]=Math.max(data[p],data[p+1],data[p+2])>174?1:0
+ }
+ const e=Math.max(2,Math.round(R*.036));
+ for(let row=1;row<b-1;row++)for(let col=1;col<a-1;col++){
+  const i=row*a+col,p=i*4;if(!rel[i])continue;
+  const edge=(rel[i+a+1]-rel[i-a-1])*.55+((rel[i+a*e+e]||0)-(rel[i-a*e-e]||0))*.45;
+  const grain=(noise()-.5)*17+2.7*Math.sin(col*.25+4*Math.sin(row*.1))+3*Math.sin(.63*row+.35*col);
+  for(let n=0;n<3;n++){
+   const v=data[p+n];
+   data[p+n]=v+grain+(edge>0?(300-v)*.58*edge:v*.53*edge)
+  }
+ }
+ g.putImageData(img,0,0);
+ if(stamps.size>=70)stamps.delete(stamps.keys().next().value);
+ stamps.set(key,d);return d
+}
+function inkText(word,x,y,sz,width,fg,bg='#080910',slant=-.14){
+ c.save();c.translate(x,y);c.transform(1,0,slant,1,0,0);
+ const glyph=embossedLetters(word,Math.round(sz),Math.round(width),fg,bg);
+ c.drawImage(glyph,-glyph.width/2.32,-glyph.height*.46/1.16,glyph.width/1.16,glyph.height/1.16);
+ c.restore()
+}
+function type32(str,x,y,size,color,width,align='center'){
+ c.save();c.font=inkFont(size);c.textAlign=align;c.textBaseline='middle';
+ c.shadowColor=color==='#29190c'?'transparent':'#020e13';c.shadowOffsetY=1;c.shadowBlur=1;c.fillStyle=color;c.fillText(str,x,y,width);c.restore()
+}
+const cutouts=new Map;
+function cutout(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
+ let d=cutouts.get(id);if(d)return d;
+ const k=Math.min(1,300/sh),w=Math.round(sw*k),h=Math.round(sh*k),m=8,make=()=>{const q=document.createElement('canvas');q.width=w+2*m;q.height=h+2*m;return q};
+ const flat=(col)=>{const q=make(),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,w,h);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,q.width,q.height);return q};
+ d=make();const g=d.getContext('2d',{willReadFrequently:true}),dark=flat('#1a0d0a'),cool=flat('#a9d2f7'),warm=flat('#ffdf9c');
+ for(let i=0;i<20;i++)g.drawImage(dark,5.4*Math.cos(i*Math.PI/10),5.4*Math.sin(i*Math.PI/10));
+ g.globalAlpha=.75;g.drawImage(cool,2.6,-.8);g.globalAlpha=.9;g.drawImage(warm,-2.6,-1.6);
+ d.m=m/h;cutouts.set(id,d);return d
+}
+function drawCutout(d,x,y,w,h){const m=d.m*h;c.drawImage(d,x-m,y-m,w+2*m,h+2*m)}
+const forms36=new Map();
+function form36(id,im,sx=0,sy=0,sw=im.width,sh=im.height){
+ let made=forms36.get(id);if(made)return made;
+ const gh=72,gw=Math.max(8,Math.round(gh*sw/sh)),m=5,W=gw+2*m,H=gh+2*m,make=(w,h)=>{const q=document.createElement('canvas');q.width=w;q.height=h;return q};
+ const small=make(W,H),g=small.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,sx,sy,sw,sh,m,m,gw,gh);
+ const px=g.getImageData(0,0,W,H).data,mask=new Float32Array(W*H);for(let i=0;i<mask.length;i++)mask[i]=px[i*4+3]>110?1:0;
+ // Blur the outline at three sizes: a thin arm comes out shallow and a barrel chest comes out deep.
+ const blur=(a,r)=>{for(let pass=0;pass<2;pass++)for(const [n,len,step,row] of [[H,W,1,W],[W,H,W,1]]){const b=new Float32Array(a.length);for(let j=0;j<n;j++){let sum=0;const o=j*row;for(let i=-r;i<len;i++){if(i+r<len)sum+=a[o+(i+r)*step];if(i-r-1>=0)sum-=a[o+(i-r-1)*step];if(i>=0)b[o+i*step]=sum/(2*r+1)}}a=b}return a};
+ const deep=new Float32Array(mask.length);
+ for(const r of [2,5,9]){const b=blur(mask,r);for(let i=0;i<deep.length;i++)deep[i]+=Math.max(0,b[i]-.42)*r}
+ for(let i=0;i<deep.length;i++)deep[i]=mask[i]?Math.sqrt(deep[i])*5.2:0;
+ const h=blur(deep,1),k=Math.min(1,260/sh),w2=Math.round(sw*k),h2=Math.round(sh*k);
+ made=[-1,1].map(side=>{
+  const lit=make(W,H),l=lit.getContext('2d',{willReadFrequently:true}),out=l.createImageData(W,H),d=out.data;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+   const i=y*W+x,nx=(h[i-1]-h[i+1])/2,ny=(h[i-W]-h[i+W])/2,n=Math.hypot(nx,ny,1),v=(nx*side*.66+ny*-.58+.48)/n,j=i*4,low=Math.max(0,(y-m)/gh-.72)/.28;
+   const s=v-.40-.16*low;
+   if(s>0){d[j]=255;d[j+1]=232;d[j+2]=178;d[j+3]=Math.min(1,s/.6)**1.2*122}
+   else{d[j]=26;d[j+1]=10;d[j+2]=40;d[j+3]=Math.min(1,-s/.85)**.9*158}
+  }
+  // carry the shade out past the outline, so the edge does not go pale when it is cut to shape
+  l.putImageData(out,0,0);
+  const q=make(w2,h2),e=q.getContext('2d',{willReadFrequently:true}),fit=[-m*w2/gw,-m*h2/gh,W*w2/gw,H*h2/gh];e.imageSmoothingQuality='high';
+  e.drawImage(lit,...fit);e.globalCompositeOperation='destination-in';e.drawImage(im,sx,sy,sw,sh,0,0,w2,h2);return q
+ });
+ const dark=make(Math.round(w2/3),Math.round(h2/3)),e=dark.getContext('2d',{willReadFrequently:true});e.drawImage(im,sx,sy,sw,sh,0,0,dark.width,dark.height);e.globalCompositeOperation='source-in';e.fillStyle='#1a0a14';e.fillRect(0,0,dark.width,dark.height);
+ made.push(dark);forms36.set(id,made);return made
+}
+const soundRate=24000;
+function sculptSound(name){
+ const S=soundRate,pi=Math.PI*2;
+ let seed=341;for(const ch of name)seed=(seed*31+ch.charCodeAt(0))>>>0;
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const duration=({rain:5,wind:6,storm:2.85,steel:.81,call:.83,string:.52})[name]||.48;
+ const a=new Float32Array(S*duration);
+ function layer(offset,len,attack,decay,gain,fn){
+  const at=Math.round(offset*S),count=Math.min(a.length-at,Math.floor(len*S));
+  for(let i=0;i<count;i++){
+   const x=i/S,f=i/count;
+   a[at+i]+=fn(x,f)*gain*Math.min(1,x/attack,(1-f)*30)*Math.exp(-decay*f)
+  }
+ }
+ function tone(at,hz,end,len,amp,decay=6,attack=.001){
+  let ph=0;layer(at,len,attack,decay,amp,(x,f)=>Math.sin(ph+=pi*(end+(hz-end)*(1-f)**5)/S))
+ }
+ function air(at,low,high,len,amp,attack=.002,decay=6){
+  const l=1-Math.exp(-pi*low/S),h=1-Math.exp(-pi*high/S);
+  let u=0,v=0;
+  layer(at,len,attack,decay,amp,()=>{let n=2*rand()-1;u+=(n-u)*l;v+=(n-v)*h;return v-u})
+ }
+ function scatter(n,len,base){
+  for(let i=0;i<n;i++)air(rand()*len,base,base*(1.6+rand()*2),.009+.035*rand(),.1+rand()*.45,.0004)
+ }
+ function ring(base,amp,tail){
+  [1,1.56,2.38,3.98,5.1].forEach((ratio,i)=>tone(i*.001,base*ratio,base*ratio*.997,tail/(1+i*.16),amp/(1+i*.4)))
+ }
+ switch(name){
+ case 'earth':air(0,55,480,.18,2);air(.017,520,2500,.14,.53);scatter(14,.092,920);tone(.007,161,67,.12,.33);break;
+ case 'stone':air(0,90,1200,.12,2);tone(0,314,138,.12,.54);ring(760,.16,.086);air(.042,1300,3600,.08,.56);break;
+ case 'mail':for(let i=0;i<9;i++){let f=1300+rand()*3200;tone(rand()*.09,f,f,.045+rand()*.084,.1+rand()*.12)}scatter(12,.1,2400);break;
+ case 'cloth':air(0,350,2400,.24,1,.057,4);air(.075,1100,4600,.14,.27,.028);break;
+ case 'swing':air(0,140,1260,.245,2,.099,2.8);air(.046,850,4600,.17,.7,.062,3);tone(.015,780,116,.22,.076,2,.08);break;
+ case 'steel':air(0,420,7100,.056,1.35);ring(907,.33,.79);ring(1344,.19,.38);break;
+ case 'wood':air(0,100,3200,.107,1.3);ring(414,.4,.121);tone(.014,172,121,.2,.3);scatter(6,.066,1050);break;
+ case 'strike':tone(0,227,49,.24,.68);tone(.005,139,84,.18,.45);air(0,55,720,.245,2.3);air(.002,650,5100,.081,1.56);break;
+ case 'chips':scatter(24,.217,1260);air(0,700,4600,.17,.47);break;
+ case 'dig':air(0,120,980,.33,1.7,.035);scatter(52,.32,1100);air(.12,210,2100,.26,.88,.056);break;
+ case 'rope':for(let i=0;i<16;i++)air(.007*i+.0005*i*i,540,3100,.044,.52);tone(.159,370,157,.125,.11);break;
+ case 'string':for(let j=1;j<=7;j++)tone(0,255*j,192*j,.43,.48/j,7);air(0,900,5200,.092,.76);break;
+ case 'flight':air(0,1800,6500,.26,1,.1,2.5);tone(0,1930,780,.23,.087,1.8,.09);break;
+ case 'call':for(let [at,f] of [[0,392],[.17,587.33]])for(let i=1;i<=5;i++)tone(at,f*i,f*i,.62,.44/i,4,.033);break;
+ case 'tap':ring(686,.31,.095);air(0,520,4200,.054,.78);break;
+ case 'wind':case 'rain':{
+  let u=0,v=0,b=0,wet=name==='rain';
+  for(let i=0;i<a.length;i++){
+   let n=rand()*2-1;u+=(n-u)*.014;v+=(n-v)*.114;b+=(n-b)*.69;
+   a[i]=((v-u)*.92+(wet?(b-v)*.32:0))*(.77+.17*Math.sin(pi*i/a.length)+.06*Math.sin(3*pi*i/a.length))
+  }
+  if(wet)for(let i=0;i<147;i++){let at=rand()*4.95;air(at,1200,7100,.027,.41);tone(at,1030+rand()*1300,460,.029,.14)}
+  for(let i=0;i<80;i++){a[i]*=i/80;a[a.length-1-i]*=i/80}break
+ }
+ case 'storm':air(0,35,270,2.83,1.7,.147,3.9);air(.28,30,138,2.38,1.4,.15,3);air(.79,45,195,1.96,1.1,.24,4);break;
+ default:{
+  // Short voiced exhalations with changing pitch, buzz and filtered breath.
+  const [base,peak,finish,len,rough]=({
+   bird:[570,1130,644,.213,.16],squeak:[1360,1980,1000,.13,.06],
+   croak:[143,210,92,.265,.42],growl:[106,162,63,.32,.59],
+   grunt:[172,218,101,.18,.22],roar:[90,127,55,.46,.61]
+  })[name]||[200,263,112,.15,.22];
+  let phase=0,jit=0;
+  layer(0,len,.022,2.9,1,(x,f)=>{
+   jit=.88*jit+.12*(rand()-.5);
+   const hz=(finish+(peak-finish)*(1-f)**1.4-(peak-base)*Math.exp(-f*22))*(1+rough*(jit*2+.14*Math.sin(x*193)));
+   phase+=pi*hz/S;
+   return (Math.sin(phase)+.54*Math.sin(phase*2)+.32*Math.sin(phase*3)+.2*Math.sin(phase*5))*(1+rough*Math.sin(x*163))
+  });air(0,420,3050,len,1.4+rough*3,.018,3);break
+ }}
+ let peak=.0001;for(let i=0;i<a.length;i++)peak=Math.max(peak,Math.abs(a[i]));
+ for(let i=0;i<a.length;i++)a[i]/=peak;
+ return a
+}
+// The story scenes (1, 2, 4 to 7, 9, 10, 12, 13, 14) as web pages: Seán's paintings fill the whole phone screen, the figures are large, and the
+// words sit in the same clay banner as the battles. Every line comes from data.json, which extract.py reads out of the story game.
+//  - a "place" is one painting with its lights, fires and weather (PLACES)
+//  - a "figure" stands at a point on that painting; it walks, hops and turns as one solid piece
+//  - a scene is one function (scenes.js) that says lines, moves people, or lets the player walk about (roam)
+const cv=document.querySelector('canvas');c=cv.getContext('2d');const main=c;
+const img={},TAU=Math.PI*2,rnd=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+const canvas2=(w,h)=>{const d=document.createElement('canvas');d.width=Math.max(1,Math.round(w));d.height=Math.max(1,Math.round(h));return d};
+const hub=()=>{try{return window.parent!==window&&window.parent.riHub?window.parent:null}catch{return null}};
+const flags=()=>{const h=hub();return h?(h.riFlags||(h.riFlags={})):(window.testFlags||(window.testFlags={}))};
+// ---------------------------------------------------------------- the screen
+let W=390,H=844,dpr=2,U=1,uh=1948,wide=false;
+function fit(){
+ const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;
+ dpr=Math.max(.75,Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(1900000/(W*H))));
+ const w=Math.round(W*dpr),h=Math.round(H*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ U=Math.min(W/900,H/1180);uh=H/U;wide=W/H>.8
+}
+addEventListener('resize',fit);addEventListener('pageshow',fit);
+// ---------------------------------------------------------------- figures
+const HI={maeve:.93,pig:.98,rooster:1.03,heron:1.1,broc:1,hedgehog:.98,swan:1.1,puffin:1,peregrine:1.12,officer:1.12,clerk:.86,washer:.96,mech:1.75};
+const NAT={pig:1,rooster:1,heron:1,broc:1,hedgehog:1,maeve:1,swan:-1,puffin:-1,peregrine:-1,officer:1};   // which way each standing picture faces
+const SEATED={maeve:1,rooster:-1,heron:-1,broc:1,hedgehog:1,pig:1};
+const NAME={Maeve:'maeve',Swan:'swan',Puffin:'puffin',Peregrine:'peregrine',Broc:'broc',Aoife:'heron',Donncha:'pig','Ruairí':'rooster',Officer:'officer',Engineer:'engineer',Washerwoman:'washer',Clerk:'clerk',Notice:'notice',Plaque:'plaque',Hedgehog:'hedgehog'};
+const TINT={maeve:'#ffda88',heron:'#98eaff',pig:'#ffa394',broc:'#ffad78',rooster:'#ff9a7a',hedgehog:'#ffd069',swan:'#8fd2ff',puffin:'#c9dc8a',peregrine:'#9fb8d8',officer:'#d9583f',engineer:'#b8e07a',washer:'#d8c6a0',clerk:'#7fd0b0',notice:'#d8c6a0',plaque:'#d8c6a0'};
+const baked=new Map;
+// one picture of a figure, coloured by the light of the place it stands in
+function frameOf(key,im,[sx,sy,sw,sh],place){
+ const id=place.id+'/'+key;let d=baked.get(id);if(d)return d;
+ d=canvas2(sw,sh);const g=d.getContext('2d');g.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);
+ const [col,amt]=place.tint||['#ffffff',0];if(amt){g.globalCompositeOperation='multiply';g.globalAlpha=amt;g.fillStyle=col;g.fillRect(0,0,sw,sh);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(im,sx,sy,sw,sh,0,0,sw,sh)}
+ d.key=id;d.base=key;if(baked.size>150)baked.delete(baked.keys().next().value);baked.set(id,d);return d
+}
+const cell=(name)=>CAST.cast[name]&&[name,img.cast,CAST.cast[name]];
+function fireCell(who,n){
+ let r=CAST.fire[who].rects?.[n];const im=img['fire_'+who];
+ if(!r){const w=im.width/4,h=im.height/4;r=[n%4*w+4,Math.floor(n/4)*h+4,w-8,h-8]}
+ return ['fire_'+who+n,im,r]
+}
+// a seated or working friend at the camp plays his own little performances
+function perform(f){
+ const q=f.act||(f.act={track:0,i:0,next:t+2+4*rnd(f.seed)}),runs=CAST.fire[f.id].frames[q.track];
+ const at=(t-(q.from??(q.from=t)))*12;let k=0,n=0;for(const [frame,len] of runs){if(at<k+len){n=frame;return n}k+=len}
+ const near=f.near;q.track=near?(q.track===3?0:3):q.track===0&&t>q.next?1+Math.floor(rnd(t)*2):0;if(q.track)q.next=t+6+8*rnd(t+1);q.from=t;return CAST.fire[f.id].frames[q.track][0][0]
+}
+function pictureOf(f){
+ const id=f.id;
+ if(f.pic)return [f.pic,1];
+ if(id==='maeve'&&!f.back){const n=f.moving?4+Math.floor(f.step)%4:f.wave&&t<f.wave?[13,13,14,14,13][Math.floor((t*6)%5)]:Math.sin(t*1.1+1)>.985?1:0;return [fireCell('maeve',n),1]}
+ if(f.camp)return [fireCell(id,perform(f)),SEATED[id]];
+ if(f.moving){const row=f.back?2:id==='hedgehog'?0:1,k=Math.floor(f.step)%4;return [cell(id+'_'+row+k)||cell(id+'_2'+k),row===2?(f.id==='pig'||f.id==='maeve'?1:1):1]}
+ if(f.back)return [cell(id+'_20'),1];
+ return [cell(id+'_idle')||cell(id),NAT[id]||1]
+}
+function drawFigure(f,place){
+ if(f.hide||f.alpha<=0)return;
+ const got=pictureOf(f);if(!got[0])return;
+ const d=got[0] instanceof HTMLCanvasElement||got[0] instanceof Image?got[0]:frameOf(...got[0],place),turn=(f.back&&!f.moving?1:got[1])*(f.back?1:f.face),h=f.h*place.size(f.y)*(f.id==='maeve'&&!f.back?1:f.camp?SIT[f.id]:HI[f.id]||1),w=d.width*h/d.height;
+ const hop=f.hop?Math.max(0,1-(t-f.hop)/.24):0,z=(f.z||0)+(hop?h*.075*Math.sin(hop*Math.PI):0)+(f.moving?h*.018*Math.abs(Math.sin(f.step*Math.PI/2)):0);
+ const lift=Math.max(.35,1-z/(h*1.2));
+ shadow(c,f.x+w*.03,f.y+h*.012,w*.52*lift,h*.105*lift,.62*(f.alpha??1));
+ c.save();c.globalAlpha=f.alpha??1;c.translate(f.x,f.y+h*.03-z);if(turn<0)c.scale(-1,1);const b=fast||f.moving?1:1+.009*Math.sin(t*1.8+f.seed);c.scale(b,b);
+ if(place.edge&&d.key)c.globalAlpha=(f.alpha??1)*place.edge,drawCutout(cutout(d.base,d),-w/2,-h,w,h),c.globalAlpha=f.alpha??1;
+ c.drawImage(d,-w/2,-h,w,h);
+ if(d.key&&!f.moving){const li=nearestLight(place,f),form=form36(d.key,d),k=li>=f.x!==turn<0?1:0;c.globalAlpha=(f.alpha??1)*(place.form??.8);c.drawImage(form[k],-w/2,-h,w,h)}
+ c.restore()
+}
+const SIT={pig:1.0,rooster:1.02,heron:1.1,broc:1.0,hedgehog:.82,maeve:.93};
+function nearestLight(p,f){let best=1e9,x=f.x+200;for(const l of p.lights||[]){const d=Math.hypot(l.x-f.x,l.y-f.y)/(l.k||1);if(d<best){best=d;x=l.x}}return x}
+const figure=(id,x,y,more={})=>({id,x,y,h:1,face:1,alpha:1,step:0,seed:id.length*1.7+x*.01,...more});
+// ---------------------------------------------------------------- the stage
+let stage={place:null,people:[],born:0,fade:1,dark:1,cam:null,shake:0,flash:-9,lamps:[1,1]},eye={x:0,y:0,z:1},aim={x:0,y:0,z:1},held=null;
+const who=id=>stage.people.find(p=>p.id===id);
+const coverOf=p=>Math.max(W/p.w,H/p.h);
+function clampEye(e,p){const S=coverOf(p)*e.z,mx=W/2/S,my=H/2/S;return {x:Math.min(p.w-mx,Math.max(mx,e.x)),y:Math.min(p.h-my,Math.max(my,e.y)),z:e.z}}
+function look(x,y,z=aim.z,now=false){aim=clampEye({x,y,z},stage.place);if(now||fast)eye={...aim}}
+const screenOf=(x,y)=>{const S=coverOf(stage.place)*eye.z;return [(x-eye.x)*S+W/2,(y-eye.y)*S+H/2]};
+const worldOf=(a,b)=>{const S=coverOf(stage.place)*eye.z;return [(a-W/2)/S+eye.x,(b-H/2)/S+eye.y]};
+// look at a person: they stand in the lower half, clear of the banner
+function lookAt(f,z=stage.place.near||1.12,lead=0){const p=stage.place,h=p.size(f.y)*f.h*(HI[f.id]||1);look(f.x+lead,f.y-h*.95,wide?Math.min(z,1.05):z)}
+function moveEye(dt){
+ const k=1-Math.exp(-dt*(stage.pan||2.6)),p=stage.place;for(const q of ['x','y','z'])eye[q]+=(aim[q]-eye[q])*k;Object.assign(eye,clampEye(eye,p))
+}
+// ---------------------------------------------------------------- fire, rain, dust and light
+const waver=(k,n)=>fast?1:k==='steady'?1:.84+.10*Math.sin(t*(6.3+rnd(n))+n*2)+.06*Math.sin(t*(11.9+rnd(n+3))+n);
+function flameAt(x,y,w,h,n=1){
+ c.save();c.globalCompositeOperation='screen';const N=w<20?9:22;for(let i=0;i<N;i++){
+  const f=fast?rnd(i):(t*(.9+.6*rnd(i*3.1+n))+rnd(i*7.7+n))%1,hot=i%3===0,px=x+(rnd(i*5.9+n)-.5)*w*(1-f*.75)+(fast?0:w*.10*Math.sin(t*4.2+i+f*5)*f),py=y-(hot?.62:1)*h*f**.9*(.7+.5*rnd(i*2.3)),r=(w<20?w*.55:w*.24)*(1-f*.62)*(.5+.5*Math.min(1,f*7)),al=(1-f)**1.15*Math.min(1,f*9);
+  const q=c.createRadialGradient(px,py,0,px,py,r);q.addColorStop(0,hot?`rgba(255,240,176,${al})`:`rgba(255,150,46,${.8*al})`);q.addColorStop(.45,hot?`rgba(255,184,70,${.6*al})`:`rgba(240,84,20,${.5*al})`);q.addColorStop(1,'rgba(180,30,5,0)');c.fillStyle=q;c.fillRect(px-r,py-r,2*r,2*r)
+ }c.restore()
+}
+function embersAt(x,y,w,rise,n=9){if(fast)return;c.save();c.globalCompositeOperation='screen';for(let i=0;i<n;i++){const f=(t*(.13+.05*rnd(i+x))+rnd(i*3.7+x))%1;c.globalAlpha=.9*(1-f)*Math.min(1,f*8);c.fillStyle=i%3?'#ffb35a':'#ff7a2c';const r=(1.7*(1-f)+.5)*(rise/200);c.beginPath();c.arc(x+(rnd(i)-.5)*w+rise*.14*f*Math.sin(f*7+i),y-rise*f,r,0,TAU);c.fill()}c.restore()}
+function softBlob(x,y,r,col,a){const was=c.globalAlpha;c.globalAlpha=a;const g=c.createRadialGradient(x,y,r*.06,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col+'00');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);c.globalAlpha=was}
+function smokeAt(x,y,n,s,rise,col='#2a2024',a=.26){if(fast)return;c.save();for(let i=0;i<n;i++){const f=(t*.045+i/n)%1;softBlob(x+rise*.22*f*f+s*.35*Math.sin(f*9+i),y-rise*f,s*(.4+1.3*f),col,a*Math.sin(Math.PI*Math.min(1,f*1.25))*(1-f*.4))}c.restore()}
+function lightPass(p){
+ const flash=lightning();c.save();c.globalCompositeOperation='screen';
+ (p.lights||[]).forEach((l,i)=>{const on=l.lamp==null?1:l.lamp==='both'?Math.min(...stage.lamps):stage.lamps[l.lamp];if(on<=.01)return;const m=waver(l.flick,i)*on,g=c.createRadialGradient(0,0,2,0,0,l.r);g.addColorStop(0,l.c+Math.round(255*cl(l.a*m)).toString(16).padStart(2,'0'));g.addColorStop(.4,l.c+Math.round(255*cl(l.a*m*.35)).toString(16).padStart(2,'0'));g.addColorStop(1,l.c+'00');c.save();c.translate(l.x,l.y);c.scale(l.sq?1/l.sq:1,l.flat||1);c.fillStyle=g;c.fillRect(-l.r,-l.r,2*l.r,2*l.r);c.restore()});
+ c.restore();return flash
+}
+// thunder: the sky goes white twice, then the sound arrives
+function lightning(){const a=t-stage.flash;return fast||a<0||a>1.1?0:a<.09?1:a<.16?.25:a<.24?.85:.6*Math.max(0,1-(a-.24)/.86)}
+function thunder(big=1){stage.flash=t;if(stage.place?.inside)hiss('storm',.55,.12*big,.35);else hiss('storm',.8,.2*big,.2);stage.shake=t+(big>1?.7:.25)}
+function weatherPass(p){
+ const kind=p.weather;if(!kind||fast)return;
+ // drawn in screen units, so the drops are the same size however close the camera is
+ c.save();c.setTransform(dpr*U,0,0,dpr*U,0,0);const vw=W/U,vh=uh;
+ if(kind==='rain'||kind==='drizzle'){
+  const n=kind==='rain'?120:42;c.lineCap='round';for(const [k,al,len,sp,lw] of [[.5,.16,46,2.1,1.6],[.5,.30,74,2.9,2.4]]){c.strokeStyle=`rgba(196,218,246,${al*(kind==='rain'?1:.7)})`;c.lineWidth=lw;c.beginPath();for(let i=0;i<n*k*(vw/900);i++){const s=i+len,f=(t*sp*(.85+.3*rnd(s))+rnd(s*3.3))%1,x=(rnd(s*7.1+Math.floor(t*sp*(.85+.3*rnd(s))+rnd(s*3.3))*.37)*1.2-.05)*vw,y=-100+(vh+200)*f;c.moveTo(x-.16*(y-vh/2),y);c.lineTo(x-.16*(y-vh/2)-len*.16,y+len)}c.stroke()}
+ }
+ if(p.dust||kind==='camp'){c.globalCompositeOperation='screen';for(let i=0;i<22;i++){const f=(t*.03*(1+rnd(i))+rnd(i*2.1))%1;c.globalAlpha=.42*Math.sin(f*Math.PI);c.fillStyle='#ffdcae';c.beginPath();c.arc(vw*rnd(i*5.3)+60*Math.sin(t*.4+i),vh*(1-f*.8)-80,1.6+1.8*rnd(i),0,TAU);c.fill()}}
+ c.restore();
+ if(kind==='rain'){ // rings where the drops land
+  c.save();for(let i=0;i<46;i++){const f=(t*1.7+rnd(i*4.7))%1,n=Math.floor(t*1.7+rnd(i*4.7)),y=lerp(p.floor[1],p.floor[3],rnd(i+n*1.3)),x=lerp(p.floor[0],p.floor[2],rnd(i*2.9+n*2.1)),r=p.size(y)*.05*(.3+f);c.globalAlpha=.34*(1-f);c.strokeStyle='#cfe2f7';c.lineWidth=r*.16;c.beginPath();c.ellipse(x,y,r,r*.42,0,0,TAU);c.stroke()}c.restore()}
+}
+function polygon(pts){c.beginPath();for(const [x,y] of pts)c.lineTo(x,y);c.closePath()}
+function drawPlace(){
+ const p=stage.place;if(!p)return;const S=coverOf(p)*eye.z*dpr,flash=lightning();
+ const sh=!fast&&t<stage.shake?Math.min(1,(stage.shake-t)/.8)*(stage.quake||1):0,sx=sh*7*Math.sin(t*61),sy=sh*6*Math.sin(t*47+1),sway=p.breath&&!fast?p.breath*Math.sin(t*1.15):0;
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#07090f';c.fillRect(0,0,cv.width,cv.height);
+ c.setTransform(S,0,0,S,cv.width/2-eye.x*S+sx*dpr,cv.height/2-(eye.y+sway)*S+sy*dpr);c.imageSmoothingQuality='high';
+ if(p.draw)p.draw();else c.drawImage(img[p.pic],0,0,p.w,p.h);
+ // the lamps that are still out
+ for(const d of p.dark||[]){const on=d.lamp==='both'?Math.min(...stage.lamps):stage.lamps[d.lamp];if(on<1){c.save();c.translate(d.x,d.y);c.scale(d.w,d.h);softBlob(0,0,1,'#05050a',d.a*(1-on));c.restore()}}
+ if(p.windows&&flash){c.save();c.globalAlpha=.75*flash;c.fillStyle='#dcebff';for(const w of p.windows){polygon(w);c.fill()}c.restore()}
+ p.behind?.();
+ for(const f of stage.fires||p.fires||[])if(f.w>=20&&!f.front)flameAt(f.x,f.y,f.w,f.h,f.x);
+ const order=stage.people.slice().sort((a,b)=>a.y-b.y);let fronts=(p.front||[]).slice().sort((a,b)=>a.y-b.y);
+ for(const f of order){while(fronts.length&&fronts[0].y<f.y)cover(fronts.shift(),p);drawFigure(f,p)}for(const q of fronts)cover(q,p);
+ p.over?.();
+ for(const f of stage.fires||p.fires||[])if(f.w<20||f.front)flameAt(f.x,f.y,f.w,f.h,f.x);
+ for(const q of p.smoke||[])smokeAt(q.x,q.y,q.n,q.s,q.rise,q.c,q.a);
+ for(const q of p.embers||[])embersAt(q.x,q.y,q.w,q.rise,q.n);
+ lightPass(p);
+ for(const b of p.blinks||[]){const q=fast?0:(t*.8+b.g.length*1.7)%((b.g==='mech'?6.5:3.7));if(q<.13&&(b.g!=='mech'||stage.lamps[0]>.9)){c.fillStyle=b.color;c.strokeStyle=b.line;c.lineWidth=2;c.beginPath();c.ellipse(b.x,b.y,b.rx,b.ry,0,0,TAU);c.fill();c.beginPath();c.moveTo(b.x-b.rx,b.y+3);c.quadraticCurveTo(b.x,b.y+7,b.x+b.rx,b.y+3);c.stroke()}}
+ for(const d of stage.dusts||[]){const f=(t-d.at)/d.len;if(f>0&&f<1){c.save();for(let i=0;i<d.n;i++){const a=i/d.n*TAU+d.at,k=Math.sqrt(f)*(.6+.6*rnd(i+d.at)),r=d.r*(.35+.6*f)*(.7+.6*rnd(i));softBlob(d.x+Math.cos(a)*d.r*k*1.5,d.y+Math.sin(a)*d.r*k*.45-d.r*.5*f*rnd(i*3),r,d.c||'#b9a48e',(d.a||.5)*(1-f)*Math.min(1,f*9))}c.restore()}}
+ weatherPass(p);
+ c.setTransform(dpr,0,0,dpr,0,0);
+ if(flash&&!p.windows){c.save();c.globalCompositeOperation='screen';c.fillStyle=`rgba(170,196,255,${.42*flash})`;c.fillRect(0,0,W,H);c.restore()}else if(flash){c.save();c.globalCompositeOperation='screen';c.fillStyle=`rgba(150,176,230,${.16*flash})`;c.fillRect(0,0,W,H);c.restore()}
+ // the edges fall away a little, so the words stay easy to read
+ const v=c.createLinearGradient(0,0,0,H);v.addColorStop(0,'rgba(5,6,14,.62)');v.addColorStop(.24,'rgba(5,6,14,.10)');v.addColorStop(.72,'rgba(5,6,14,0)');v.addColorStop(1,'rgba(5,6,14,.60)');c.fillStyle=v;c.fillRect(0,0,W,H)
+}
+function cover(q,p){c.save();polygon(q.pts);c.clip();c.drawImage(img[p.pic],0,0,p.w,p.h);c.restore()}
+const puff=(x,y,r,n=9,len=1.2,a=.5,col)=>{(stage.dusts||(stage.dusts=[])).push({x,y,r,n,len,a,c:col,at:t});if(stage.dusts.length>14)stage.dusts.shift()};
+// ---------------------------------------------------------------- words
+let talk=null,ask=null,card=null,prop=null,targets=[],note='',walkers=[];
+function rowsOf(copy,limit,size){c.font=inkFont(size);const out=[];let row='';for(const w of copy.split(' ')){const next=row?row+' '+w:w;if(c.measureText(next).width>limit&&row){out.push(row);row=w}else row=next}out.push(row);return out}
+function portraitOf(id){return CAST.cast[id+'_idle']||CAST.cast[id]?()=>[img.cast,CAST.cast[id+'_idle']||CAST.cast[id]]:PORTRAIT[id]}
+const PORTRAIT={maeve:()=>[img.fire_maeve,CAST.fire.maeve.rects[0]],engineer:()=>[img.workshop,[1290,520,150,150],true],clerk:()=>[img.clerk,[0,0,img.clerk.width,img.clerk.height*.62]],washer:()=>[img.washer,[0,0,img.washer.width,img.washer.height*.62]]};
+function drawTalk(){
+ if(!talk)return;const {name,copy,at}=talk,id=NAME[name],face=id&&portraitOf(id),k=fast?1:cl((t-at)/.2),story=!name;
+ const left=face?232:62,wide_=900-left-54,size=story?35:36,rows=rowsOf(copy,wide_-(story?20:0),size),line=size+9,head=name?70:0,h=Math.max(face?212:0,48+head+rows.length*line),y=26,x0=(W/U-900)/2;
+ c.save();c.scale(U,U);c.translate(x0+450,y+h/2);const pop=1-.05*(1-k);c.scale(pop,pop);c.globalAlpha=Math.min(1,.2+k);c.translate(-450,-h/2);
+ const accent=story?'#6f7f86':TINT[id]||'#d8c6a0';
+ clayStrip(18,0,864,h,accent,7);clayStrip(28,8,844,h-16,story?'#1b2028':'#0c252c',5);
+ if(face){clayStrip(24,6,196,h-14,accent,5);const [im,[sx,sy,sw,sh],round]=face(),ph=Math.min(196,h-22),kk=Math.min(ph/sh,192/sw),pw=sw*kk,hh=sh*kk,bob=fast?0:3*Math.sin(t*2.2);
+  c.save();if(round){c.beginPath();c.roundRect(34,h-hh-14,pw-8,hh-4,18);c.clip();c.drawImage(im,sx,sy,sw,sh,30,h-hh-16,pw,hh)}else{c.shadowColor='#100c1eaa';c.shadowBlur=5;c.shadowOffsetY=6;const flip=NAT[id]===-1;c.translate(122,h-10-bob);if(flip)c.scale(-1,1);c.drawImage(im,sx,sy,sw,sh,-pw/2,-hh,pw,hh)}c.restore()}
+ if(name)inkText(name.toUpperCase(),left+Math.min(wide_/2,(c.font='400 50px "Lilita One"',c.measureText(name.toUpperCase()).width/2+10)),48,50,wide_,'#ffda78');
+ c.font=inkFont(size);c.textAlign='left';c.textBaseline='middle';c.fillStyle=story?'#e9dfcb':'#fff2d6';if(story)c.font='italic '+c.font;
+ const top=head+(h-head-rows.length*line)/2+line/2+(head?-6:0);rows.forEach((r,i)=>c.fillText(r,left,top+i*line));
+ c.restore();talk.h=h+y
+}
+function foot(){
+ if(!talk&&!ask&&!note&&!roaming){return}if(ask)return;
+ const x0=(W/U-900)/2,y=uh-150;c.save();c.scale(U,U);c.translate(x0,0);
+ clayStrip(18,y,864,190,'#446a70',5);clayStrip(23,y+5,854,190,'#0b242c',5);
+ const lv=roaming&&!talk&&(typeof roaming.leave==='function'?roaming.leave():roaming.leave);
+ if(roaming&&!talk){const r=rowsOf(roaming.goal(),lv?356:600,31).slice(0,2);r.forEach((s,i)=>type32(s,56,y+(r.length>1?44+38*i:64),31,'#ffbf43',lv?364:610,'left'));
+  if(lv)button(630,y+18,232,96,...lv)}
+ else{const b=fast?0:4*Math.sin(t*4);type32(talk?'Tap to continue':'',56,y+64,34,'#ffbf43',420,'left');if(talk){c.fillStyle='#ffbf43';c.beginPath();c.moveTo(322,y+54+b);c.lineTo(350,y+54+b);c.lineTo(336,y+72+b);c.closePath();c.fill()}button(630,y+18,232,96,'Skip','skip')}
+ soundButton(roaming&&!talk&&!lv?776:530,y+18);if(!roaming||talk)menuButton(430,y+18);else menuButton(lv?430:676,y+18);c.restore()
+}
+function soundButton(x,y){clayStrip(x,y,86,90,muted?'#3b464f':'#254b63',6);c.save();c.translate(x+43,y+43);c.strokeStyle=c.fillStyle=muted?'#8d989e':'#fff2d6';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(-22,-8);c.lineTo(-11,-8);c.lineTo(2,-20);c.lineTo(2,20);c.lineTo(-11,8);c.lineTo(-22,8);c.closePath();c.fill();c.beginPath();if(muted){c.moveTo(12,-9);c.lineTo(28,9);c.moveTo(28,-9);c.lineTo(12,9)}else{c.arc(4,0,14,-.8,.8);c.moveTo(4+24*Math.cos(-.8),24*Math.sin(-.8));c.arc(4,0,24,-.8,.8)}c.stroke();c.restore();hit(x,y,86,90,'sound')}
+function menuButton(x,y){clayStrip(x,y,86,90,'#254b63',6);c.fillStyle='#fff2d6';for(const d of [-17,-2,13]){c.beginPath();c.roundRect(x+22,y+40+d,42,8,4);c.fill()}hit(x,y,86,90,'menu')}
+function hit(x,y,w,h,k){const x0=(W/U-900)/2;targets.push({x:(x+x0)*U,y:y*U,w:w*U,h:h*U,k})}
+function button(x,y,w,h,label,k,lit=false,small){const col=lit?'#29190c':'#fff2d6';clayStrip(x,y,w,h-6,lit?'#efa841':'#254b63',lit?8:6);type32(label,x+w/2,y+(small?h*.34:h/2)-3,small?37:36,col,w-36);if(small)type32(small,x+w/2,y+h*.7,29,lit?'#4a2c10':'#b9cdd2',w-36);hit(x,y,w,h,k)}
+function drawAsk(){
+ if(!ask)return;const x0=(W/U-900)/2,n=ask.options.length,bh=ask.options.some(o=>o.hint)?118:102,rows=ask.text?rowsOf(ask.text,760,38):[],hh=rows.length*46+(rows.length?34:20),h=hh+n*(bh+10)+26,k=fast?1:ease((t-ask.at)/.22),y=uh-h-14+60*(1-k);
+ c.save();c.globalAlpha=.5*k;c.fillStyle='#05060c';if(ask.dim)c.fillRect(0,0,W,H);c.globalAlpha=k;c.scale(U,U);c.translate(x0,0);clayStrip(18,y,864,h,'#c39a45',7);clayStrip(27,y+8,846,h-16,'#0b242c',5);
+ rows.forEach((r,i)=>type32(r,450,y+46+46*i,38,'#ffda78',790));ask.options.forEach((o,i)=>button(52,y+hh+i*(bh+10),796,bh,o.label,'opt'+i,o.lit,o.hint));c.restore()
+}
+function drawCard(){
+ if(!card)return;const a=t-card.at,k=fast?1:ease(a/.5)*ease((card.len-a)/.5);if(a>card.len){card=null;return}
+ c.save();c.globalAlpha=k;c.scale(U,U);const x=W/U/2,y=uh*(card.y||.40);if(card.top)type32(card.top,x,y-92,36,'#e9c98a',800);inkText(card.big,x,y,card.size||104,820,'#ffe9b4');if(card.low)type32(card.low,x,y+100,38,'#e9dfcb',800);c.restore()
+}
+// ---------------------------------------------------------------- walking about
+let roaming=null;
+function drawTags(){
+ if(!roaming||talk||ask||stage.fade>.4)return;const p=stage.place,left=[],right=[];
+ for(const h of roaming.spots){
+  if(h.gone?.())continue;const f=h.who&&who(h.who),x=f?f.x:h.x,y=f?f.y-p.size(f.y)*f.h*(f.camp?SIT[f.id]:HI[f.id]||1):h.y,[a,b]=screenOf(x,y),todo=h.todo?.();
+  if(a<14||a>W-14){if(todo)(a<14?left:right).push(b);continue}
+  const up=todo?64*U:14*U,bob=todo&&!fast?5*U*Math.sin(t*3.4+x):0;
+  c.save();c.translate(a,b-up+bob);c.scale(U*.9,U*.9);if(todo){c.fillStyle='#5b2c08';c.beginPath();c.moveTo(-27,-6);c.lineTo(27,-6);c.lineTo(0,31);c.closePath();c.fill();c.fillStyle='#ffc93c';c.beginPath();c.moveTo(-20,-3);c.lineTo(20,-3);c.lineTo(0,23);c.closePath();c.fill()}
+  c.font=inkFont(31);const w=c.measureText(h.label).width+44;c.translate(Math.max(-a/U/.9+w/2+10,Math.min((W-a)/U/.9-w/2-10,0)),0);clayStrip(-w/2,-66,w,50,todo?'#173f49':'#26333a',4);type32(h.label,0,-41,31,todo?'#fff2d6':'#aebbbf',w-20);c.restore()
+ }
+ for(const [list,x,s] of [[left,34*U,-1],[right,W-34*U,1]])if(list.length){const y=Math.min(H*.7,Math.max(H*.32,list.reduce((a,b)=>a+b,0)/list.length)),b=fast?0:5*U*Math.sin(t*3.4);c.save();c.translate(x+s*b,y);c.scale(U*s,U);clayStrip(-34,-46,64,92,'#173f49',5);c.fillStyle='#ffc93c';c.beginPath();c.moveTo(-12,-24);c.lineTo(17,0);c.lineTo(-12,24);c.closePath();c.fill();c.restore();targets.push({x:x-44*U,y:y-60*U,w:88*U,h:120*U,k:'pan'+s})}
+}
+function tapWorld(a,b){
+ const p=stage.place;let best=null,d=1e9;
+ for(const h of roaming.spots){if(h.gone?.())continue;const f=h.who&&who(h.who),s=coverOf(p)*eye.z,hh=f?p.size(f.y)*f.h*(f.camp?SIT[f.id]:HI[f.id]||1)*s:0,[x,y]=f?screenOf(f.x,f.y):screenOf(h.x,h.y+(h.drop||0));
+  const dx=Math.abs(a-x),dy=f?Math.max(0,y-hh*1.35-b,b-y-20*U):Math.abs(b-y),e=Math.max(dx-(f?hh*.25:0),0)+dy;if(e<d){d=e;best=h}}
+ if(best&&d<74*U)roaming.pick(best);else{const [x,y]=worldOf(a,b),q=p.walk||p.floor;if(x>q[0]&&x<q[2]&&y>q[1]&&y<q[3])roaming.stroll(x,y)}
+}
+// ---------------------------------------------------------------- running a scene
+let run=0,skip=false,waiting=null,now=-1;
+class Gone extends Error{}
+const alive=r=>{if(r!==run)throw new Gone};
+const sleep=async ms=>{const r=run;if(skip)ms=Math.min(ms,30);await new Promise(done=>{const q={until:t+ms/1000,done};walkers.push(q)});alive(r)};
+const block=async fn=>{const was=skip;try{await fn()}finally{if(!was)skip=false}};
+async function line(name,copy,react){
+ const r=run,f=NAME[name]&&who(NAME[name]);if(skip)return;
+ if(f&&!f.hide){f.hop=t;f.near=true;if(!stage.still){lookAt(f,stage.close);for(const p of stage.people)if(p!==f&&!p.camp&&!p.moving&&!p.fixed&&!p.back&&Math.abs(p.x-f.x)>20)p.face=Math.sign(f.x-p.x)}}
+ for(const [id,what] of Object.entries(react||{})){const p=who(id);if(!p)continue;if(what.startsWith('glance'))p.face=Math.sign((who(what.slice(7))?.x??p.x+1)-p.x)||1;else{p.hop=t+.12}}
+ talk={name,copy,at:t};sound_talk(name);await new Promise(done=>waiting=done);waiting=null;if(f)f.near=false;alive(r)
+}
+const say=lines=>block(async()=>{for(const l of lines){if(skip)break;await line(...l)}talk=null});
+async function choose(text,options,dim=false){const r=run;talk=null;ask={text,options,dim,at:t};const k=await new Promise(done=>ask.done=done);ask=null;alive(r);blip('tap',1);return options[k].id??k}
+async function walk(id,x,y,speed=1){
+ const f=typeof id==='string'?who(id):id,r=run;if(!f)return;const p=stage.place;if(skip||fast){f.x=x;f.y=y;f.back=false;return}
+ const x0=f.x,y0=f.y,dist=Math.hypot(x-x0,(y-y0)*1.8),len=dist/(p.size((y+y0)/2)*1.55*speed);if(len<.05)return;const b=t;f.moving=true;f.back=y<y0&&(y0-y)*1.8>Math.abs(x-x0)*.9;if(Math.abs(x-x0)>4)f.face=Math.sign(x-x0);let foot_=0;
+ while(t-b<len){if(skip){break}const k=(t-b)/len;f.x=lerp(x0,x,k);f.y=lerp(y0,y,k);f.step=(t-b)*7*speed;const n=Math.floor(f.step/2);if(n!==foot_){foot_=n;if(id==='maeve'||f.loud)blip(p.ground||'stone',.8+.2*rnd(n),.035)}await sleep(16)}
+ alive(r);f.x=x;f.y=y;f.moving=false;f.back=false
+}
+const fadeTo=async(v,ms=700)=>{stage.fade=v;await sleep(ms)};
+function setStage(id,people=[],more={}){
+ const p=PLACES[id];if(!p.w){const im=img[p.pic];p.w=im.width;p.h=im.height}p.id=id;
+ stage={place:p,people,born:t,fade:1,dark:1,shake:0,flash:-9,lamps:[1,1],...more};aim={x:p.w/2,y:p.h/2,z:1};eye={...aim};baked.clear();if(audio)bed()
+}
+// let the player walk Maeve about and talk to people until `done`
+async function roam({spots,goal,leave,done}){
+ const r=run;let act=null,wake=null;const me=who('maeve');stage.still=false;
+ roaming={spots,goal,leave,pick:h=>{act=h;wake?.()},stroll:(x,y)=>{act={go:[x,y]};wake?.()},out:()=>{act='out';wake?.()}};lookAt(me,stage.place.far||1);
+ try{while(!done?.()){
+  act=null;await new Promise(k=>wake=k);alive(r);const h=act;if(h==='out')break;
+  if(h.go){if(me){lookAt({...me,x:h.go[0],y:h.go[1]},stage.place.far||1);await walk('maeve',...h.go,1.25)}continue}
+  const f=h.who&&who(h.who),x=f?f.x:h.sx??h.x,y=f?f.y:h.sy??h.y,p=stage.place,q=p.walk||p.floor,side=f?(x>me.x?-1:1):0,gap=f?p.size(y)*(f.id==='hedgehog'?1.0:.8):0;let tx=x+side*gap;if(tx<q[0]||tx>q[2])tx=x-side*gap;
+  const goal_=[Math.min(q[2],Math.max(q[0],tx)),Math.min(q[3],Math.max(q[1],y+(f?4:0)))];blip('tap',1.1);if(f)f.near=true;lookAt({...me,x:goal_[0],y:goal_[1]},stage.place.far||1);await walk('maeve',...goal_,1.35);if(f){me.face=Math.sign(f.x-me.x)||1;if(!f.camp&&!f.fixed)f.face=-me.face}
+  await h.run(h);if(f)f.near=false;if(done?.())break;lookAt(me,stage.place.far||1)
+ }}finally{roaming=null}
+}
+async function playScene(n){
+ const r=++run;skip=false;talk=ask=card=null;roaming=null;waiting=null;walkers=[];now=n;note='';
+ try{await SCENES[n]();alive(r);stage.fade=1;await sleep(620);leave_(n)}catch(e){if(!(e instanceof Gone))console.error(e)}
+}
+function leave_(n){const h=hub();if(h)h.postMessage({story:n},'*');else{const list=Object.keys(SCENES).map(Number),k=list.indexOf(n);playScene(list[(k+1)%list.length])}}
+// ---------------------------------------------------------------- hands
+let grab=null;
+const spotAt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{unlock();const [x,y]=spotAt(e);grab={x,y,ex:aim.x,moved:false};try{cv.setPointerCapture(e.pointerId)}catch{}});
+cv.addEventListener('pointermove',e=>{if(!grab)return;const [x,y]=spotAt(e);if(Math.hypot(x-grab.x,y-grab.y)>12)grab.moved=true;if(grab.moved&&roaming&&!talk&&!ask){const S=coverOf(stage.place)*eye.z;look(grab.ex-(x-grab.x)/S,aim.y,aim.z);eye.x=aim.x}});
+cv.addEventListener('pointerup',e=>{if(!grab)return;const g=grab;grab=null;if(g.moved&&roaming&&!talk&&!ask)return;tap(...spotAt(e))});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){unlock();if(talk)advance()}else if(e.key==='Escape'&&talk)skipNow()});
+const advance=()=>{if(waiting&&t-talk.at>.12){blip('tap',1.25,.03);waiting()}};
+const skipNow=()=>{skip=true;waiting?.()};
+function tap(x,y){
+ const q=targets.slice().reverse().find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)?.k;
+ if(q==='menu'){const h=hub();if(h)h.postMessage({school:'home'},'*');return}
+ if(q==='sound'){muted=!muted;syncAudio();return}
+ if(ask){if(q?.startsWith('opt'))ask.done(+q.slice(3));return}
+ if(q==='skip')return skipNow();
+ if(talk)return advance();
+ if(roaming){if(q==='leave')return roaming.out();if(q?.startsWith('pan')){look(aim.x+(+q.slice(3))*W*.6/(coverOf(stage.place)*eye.z),aim.y,aim.z);return}if(y<H-150*U)tapWorld(x,y)}
+}
+// ---------------------------------------------------------------- sound: the battles' own sculpted samples
+let bus=null,bank=new Map,bedded=[];
+function buffer(name){if(!bank.has(name)){const a=sculptSound(name),b=audio.createBuffer(1,a.length,soundRate);b.getChannelData(0).set(a);bank.set(name,b)}return bank.get(name)}
+function voice(name,rate=1,gain=.08,at_=0,loop=false,pan=0){
+ if(!bus||muted||document.hidden)return;try{const s=audio.createBufferSource(),g=audio.createGain();s.buffer=buffer(name);s.playbackRate.value=rate;s.loop=loop;g.gain.value=gain;s.connect(g);if(audio.createStereoPanner){const p=audio.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(bus)}else g.connect(bus);s.start(audio.currentTime+.004+at_);return [s,g]}catch{}
+}
+const blip=(name,rate=1,gain=.06)=>voice(name,rate,gain),hiss=(name,rate,gain,at_=0)=>voice(name,rate,gain,at_);
+const VOICE={Donncha:['grunt',1.15],Maeve:['cloth',1],Swan:['bird',.62],Puffin:['bird',.8],Peregrine:['bird',1.25],'Aoife':['bird',.95],'Ruairí':['bird',.72],Broc:['grunt',.72],Engineer:['croak',1],Clerk:['croak',1.25],Officer:['growl',.8]};
+function sound_talk(name){const v=VOICE[name];if(v)voice(v[0],v[1]*(.95+.1*rnd(t)),v[0]==='cloth'?.03:.045)}
+function bed(){for(const b of bedded)try{b[1].gain.setTargetAtTime(0,audio.currentTime,.4);b[0].stop(audio.currentTime+2)}catch{}bedded=[];const p=stage.place;if(!p||muted)return;for(const [name,rate,gain,pan] of p.sound||[['wind',.8,.03,0]]){const v=voice(name,rate,gain,0,true,pan||0);if(v)bedded.push(v)}}
+function syncAudio(){if(!bus)return;const q=muted||document.hidden;bus.gain.setTargetAtTime(q?0:1,audio.currentTime,.02);if(!q&&!bedded.length)bed();if(hub()&&hub().battlePrefs)hub().battlePrefs[0]=muted}
+function unlock(){try{if(!audio){audio=new(window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.connect(audio.destination);bed();document.addEventListener('visibilitychange',syncAudio)}if(audio.state!=='running')audio.resume().catch(()=>{})}catch{}}
+// ---------------------------------------------------------------- the clock
+function tickStory(dt){
+ t+=dt;const due=walkers.filter(q=>t>=q.until);walkers=walkers.filter(q=>t<q.until);for(const q of due)q.done();
+ if(!stage.place)return;moveEye(dt);stage.dark+=(stage.fade-stage.dark)*(fast?1:1-Math.exp(-dt*5));
+ for(const f of stage.people)if(f.to!=null){f.alpha+=(f.to-f.alpha)*(1-Math.exp(-dt*4))}
+ stage.tick?.(dt)
+}
+function paintStory(){
+ c=main;targets=[];if(!stage.place){c.setTransform(1,0,0,1,0,0);c.fillStyle='#07090f';c.fillRect(0,0,cv.width,cv.height);return}
+ drawPlace();if(stage.dark>.004){c.fillStyle=`rgba(5,6,12,${stage.dark})`;c.fillRect(0,0,W,H)}
+ stage.top?.();drawTags();if(card)drawCard();foot();drawTalk();drawAsk()
+}
+let last=0;
+function frame(ms){requestAnimationFrame(frame);if(window.HOLD||document.hidden){last=ms;return}const dt=Math.min(.05,(ms-last)/1000);if(ms-last<14)return;last=ms;tickStory(dt);paintStory()}
+// ---------------------------------------------------------------- the places
+// tile (x, y) of the story game's own floor plan, as a point on its painting
+function planOf(id){
+ const {quad:[a,b,d,e],cols,rows}=DATA.areas[id].plate,[x0,y0]=a,[x1,y1]=b,[x2,y2]=d,[x3,y3]=e,dx1=x1-x2,dx2=x3-x2,dx3=x0-x1+x2-x3,dy1=y1-y2,dy2=y3-y2,dy3=y0-y1+y2-y3,q=dx1*dy2-dx2*dy1,g=(dx3*dy2-dx2*dy3)/q,h=(dx1*dy3-dx3*dy1)/q;
+ return ([tx,ty],[ox,oy]=[.5,.62])=>{const u=(tx+ox-cols[0])/(cols[1]-cols[0]),v=(ty+oy-rows[0])/(rows[1]-rows[0]),w=g*u+h*v+1;return [((x1-x0+g*x1)*u+(x3-x0+h*x3)*v+x0)/w,((y1-y0+g*y1)*u+(y3-y0+h*y3)*v+y0)/w]}
+}
+function place(id,pic,[yb,hb,yf,hf],more={}){
+ const p=DATA.areas[id].plate,q=p.quad,L=(p.lights||[]).map(l=>({x:l.img[0],y:l.img[1],c:'#'+l.color,r:l.radius*.62,a:l.glow?.07+l.glow*.8:0,flick:l.flick||'candle',lamp:l.lamp,sq:l.sq,k:l.strength}));
+ return {pic,plan:planOf(id),size:y=>lerp(hb,hf,(y-yb)/(yf-yb)),floor:[Math.min(q[0][0],q[3][0]),q[0][1],Math.max(q[1][0],q[2][0]),q[2][1]],lights:L,
+  fires:(p.flames||[]).map(f=>({x:f.img[0],y:f.img[1]+4,w:f.w,h:f.h*1.15})),embers:(p.embers||[]).map(e=>({x:e.img[0],y:e.img[1],w:e.w,rise:130,n:8})),
+  front:(p.foreground||[]).map(pts=>({pts,y:Math.max(...pts.map(v=>v[1]))})),...more}
+}
+const steam=id=>(DATA.areas[id].plate.steam||[]).map(s=>({x:s.img[0],y:s.img[1],n:s.n,s:s.r*2,rise:s.rise,c:'#cfc6bd',a:s.a*.8}));
+const PLACES={
+ camp:{pic:'camp',size:y=>lerp(268,372,(y-760)/900),floor:[150,760,1200,1700],walk:[190,800,1160,1600],near:1.16,far:1,breath:5,weather:'camp',tint:['#d8b8c4',.26],form:.6,ground:'earth',sound:[['wind',.7,.03,-.2],['rain',.42,.010,.3]],
+  lights:[{x:752,y:540,c:'#ff9440',r:760,a:.26,flick:'fire',k:1.5},{x:322,y:385,c:'#ffc070',r:300,a:.20,flick:'candle'}],fires:[{x:752,y:572,w:104,h:96}],embers:[{x:752,y:520,w:80,rise:330,n:12}],smoke:[{x:756,y:400,n:7,s:46,rise:340,c:'#8d8ea4',a:.13}]},
+ gate:place('gate','gate',[295,104,650,176],{near:1.14,far:1,weather:'rain',tint:['#8fa6dc',.42],ground:'stone',sound:[['rain',1,.06,-.2],['wind',.7,.03,.3]]}),
+ map_room:place('map_room','map_room',[450,196,880,262],{near:1.12,far:1,inside:true,dust:true,walk:[180,520,1480,850],tint:['#ffdcb4',.24],ground:'wood',windows:[DATA.areas.map_room.plate.window_storm,...DATA.areas.map_room.plate.window_storm_east],sound:[['rain',.62,.018,.1],['wind',.5,.012,-.2]]}),
+ workshop:place('workshop','workshop',[400,196,838,262],{near:1.12,far:1,inside:true,dust:true,walk:[330,470,1330,810],tint:['#ffc894',.34],ground:'stone',smoke:steam('workshop'),sound:[['wind',.42,.02,0]],
+  dark:DATA.areas.workshop.plate.dark_patches.map(d=>({x:d.img[0],y:d.img[1],w:d.w,h:d.h,a:d.a,lamp:d.lamp})),blinks:DATA.areas.workshop.plate.blinks.map(b=>({g:b.g,x:b.img[0],y:b.img[1],rx:b.rx,ry:b.ry,color:'#'+b.color,line:'#'+b.line}))}),
+ corridor:place('corridor','corridor',[492,176,738,218],{near:1.12,far:1,inside:true,dust:true,walk:[330,520,1330,720],tint:['#f0a078',.40],ground:'stone',smoke:steam('corridor'),sound:[['wind',.5,.03,0]]}),
+ ruin:place('gate','ruin',[295,104,650,176],{near:1.14,far:1,dust:true,tint:['#c98f8c',.44],ground:'stone',sound:[['wind',.55,.05,.1]],
+  lights:[{x:940,y:440,c:'#ff8a40',r:330,a:.22,flick:'fire',k:1},{x:300,y:470,c:'#ff8a40',r:270,a:.20,flick:'fire',k:1},{x:1330,y:300,c:'#ff6a38',r:560,a:.20,flick:'fire',k:1.3},{x:200,y:262,c:'#ffa850',r:180,a:.14,flick:'candle'}],
+  fires:[{x:940,y:452,w:46,h:62},{x:318,y:484,w:50,h:66}],embers:[{x:940,y:440,w:60,rise:190,n:10},{x:305,y:470,w:70,rise:170,n:8}],smoke:[{x:942,y:420,n:7,s:34,rise:330,a:.34},{x:310,y:440,n:6,s:28,rise:280,a:.28},{x:1300,y:250,n:7,s:60,rise:260,a:.24}]}),
+ surrender:{pic:'surrender',size:()=>172,floor:[330,430,1050,700],near:1.12,far:1,weather:'drizzle',tint:['#e89a80',.40],ground:'stone',sound:[['rain',.8,.03,-.2],['wind',.6,.04,.2]],
+  lights:[{x:710,y:250,c:'#ff6a38',r:420,a:.18,flick:'fire',k:1.6},{x:335,y:362,c:'#ff8a40',r:260,a:.24,flick:'fire',k:1},{x:952,y:362,c:'#ffa050',r:190,a:.2,flick:'fire',k:.8},{x:603,y:195,c:'#ffb060',r:150,a:.16,flick:'candle'}],
+  fires:[{x:335,y:372,w:92,h:92},{x:942,y:388,w:34,h:46},{x:603,y:196,w:13,h:30}],embers:[{x:335,y:340,w:80,rise:240,n:12},{x:942,y:370,w:40,rise:150,n:6}],smoke:[{x:300,y:270,n:8,s:52,rise:260,a:.30}]}
+};
+// ---------------------------------------------------------------- shared pieces
+const SAY=DATA.say,SETS=DATA.sets;
+const title=(top,big,low,len=3.4,size)=>{card={at:t,len,top,big,low,size}};
+function learn(keys){const f=flags(),L=DATA.lore;if(!f.lore)f.lore=Object.fromEntries(L.START_KNOWN.map(k=>[k,L.TRUTH[k]]));for(const k of keys||[])f.lore[k]=L.UPDATES[k]||L.TRUTH[k]||''}
+const placeAt=(id,tile)=>PLACES[id].plan(tile);
+const party=(plan,ids,tiles,face)=>ids.map(id=>figure(id,...PLACES[plan].plan(tiles[id]),{face:face?.[id]??1}));
+// what a thing says: its lines the first time, its short line after that
+const seen={};
+const speak=(key,thing,late)=>async()=>{const again=seen[key];learn(thing.learn);await say(late&&thing.late?(seen[key+'late']?thing.late_repeat:(seen[key+'late']=1,thing.late)):again&&thing.repeat?.length?thing.repeat:thing.lines);seen[key]=1};
+const chat=(area,id)=>async()=>{const p=DATA.party[id],two=p.talk[area];if(!two)return;const key=area+id,s=two[seen[key]?1:0];seen[key]=1;await say([[id==='hedgehog'?'':p.label,s]])};
+const things=id=>Object.fromEntries(DATA.areas[id].things.map(x=>[x.id,x]));
+const friends=(area,ids)=>ids.map(id=>({who:id,label:DATA.party[id].label,run:chat(area,id)}));
+const quake=(sec=.8,k=1)=>{stage.shake=t+sec;stage.quake=k};
+const crowd=async(list,speed=1)=>{await Promise.all(list.map(([id,x,y])=>walk(id,x,y,speed)))};
+const SCENES={};
+// ---------------------------------------------------------------- 2: the camp on Tarbh's back
+SCENES[2]=async()=>{
+ const T=DATA.topics,bye={},P=DATA.party,all=['pig','rooster','heron','broc','hedgehog'];
+ setStage('camp',[figure('pig',545,890,{camp:1,face:1}),figure('rooster',985,930,{camp:1,face:1}),figure('heron',1030,1380,{camp:1,face:1}),figure('broc',275,1120,{camp:1,face:1}),figure('hedgehog',330,1590,{camp:1,face:1}),figure('maeve',690,1780)]);
+ for(const f of stage.people)if(f.camp&&SEATED[f.id]<0)f.face=1;look(700,1000,1,true);
+ title('HIGH ON TARBH’S BACK','The camp','The night before Limerick');await fadeTo(0,2600);await walk('maeve',680,1400);await say(SAY.CAMP_ARRIVE);
+ const talkTo=id=>async()=>{
+  let k;do{const o=T[id].map(x=>({id:x.id,label:x.label,hint:null}));k=await choose(P[id].label,[...o,{id:'night',label:'Say goodnight',lit:!bye[id]},{id:'no',label:'Leave'}]);
+   if(k==='night'){await say(bye[id]?P[id].talk.camp.repeat:P[id].talk.camp.lines);bye[id]=1}else if(k!=='no')await say(T[id].find(x=>x.id===k).lines)}while(k!=='no'&&k!=='night')};
+ const count=()=>Object.keys(bye).length,tarbh=things('camp').tarbh;let slept=false;
+ await roam({goal:()=>count()<5?`Say goodnight to everyone (${count()} of 5)`:'Everyone is settled. Go to bed.',done:()=>slept,spots:[...all.map(id=>({who:id,label:P[id].label,todo:()=>!bye[id],run:talkTo(id)})),
+  {x:1120,y:480,sx:1130,sy:820,drop:60,label:'The edge of Tarbh’s back',run:speak('edge',tarbh)},
+  {x:300,y:440,sx:420,sy:800,drop:80,label:'Bed',todo:()=>count()>=5,run:async()=>{if(count()<5)return say(SAY.CAMP_BED_NOT_READY);slept=true;await say(SAY.CAMP_BED)}}]});
+ flags().camp_slept=true
+};
+// ---------------------------------------------------------------- 5: the arrival
+SCENES[5]=async()=>{
+ const g=t_=>placeAt('gate',t_),T=DATA.areas.gate.party,ids=['heron','broc','rooster','pig','hedgehog'];
+ setStage('gate',[figure('maeve',690,648),...ids.map((id,i)=>figure(id,690+(i%2?14:-14),650+i*2))]);stage.still=true;for(const f of stage.people)f.hide=true;
+ look(690,220,1.1,true);stage.pan=.75;title('LIMERICK','The castle','Ten years since the last visit',3.6);await fadeTo(0,2300);
+ look(690,560,1.1);await sleep(1700);who('maeve').hide=false;thunder(1.4);const at_=[['maeve',...g([6,6])],...ids.map(id=>[id,...g(T[id])])];
+ const walk_in=at_.map(async([id,x,y],i)=>{await sleep(i*520);const f=who(id);f.hide=false;await walk(id,690,560,.9);await walk(id,x,y,.95);f.face=x>690?-1:1});await Promise.all(walk_in);stage.pan=0;stage.still=false;
+ thunder(1.5);await say(SAY.BANTER);
+ // the great door
+ const door=[690,300];for(const [id,tile] of [['swan',[6,4]],['puffin',[7,3]],['peregrine',[5,3]]]){const f=figure(id,...door,{alpha:0,to:1,goal:g(tile)});stage.people.push(f)}
+ stage.still=true;look(690,330,1.14);for(const id of ['maeve',...ids])who(id).back=true;await sleep(900);await crowd(['swan','puffin','peregrine'].map(id=>[id,...who(id).goal]),.8);stage.still=false;for(const id of ['maeve',...ids])who(id).back=false;
+ for(const id of ['pig','hedgehog'])who(id).face=1;who('swan').face=-1;await say(SAY.KNIGHTS_ARRIVE);flags().arrival_seen=true;
+ stage.still=true;look(690,300,1.1);await block(async()=>{await crowd([['peregrine',690,300],['swan',676,304],['puffin',704,302],['maeve',690,340]],1);for(const id of ['swan','puffin','peregrine'])who(id).to=0;await sleep(500)})
+};
+// ---------------------------------------------------------------- 6: the courtyard's people, and the map room
+SCENES[6]=async()=>{
+ const g=t_=>placeAt('gate',t_),A=DATA.areas.hall,H_=things('hall'),M_=things('map_room'),ids=['hedgehog','broc','heron','pig','rooster'],met={};let table=false,inside=false,over=false,feather=false;
+ const yard=(x,y)=>{PLACES.gate.weather='drizzle';setStage('gate',[figure('maeve',x,y),...ids.map(id=>figure(id,...g(A.party[id]))),figure('swan',...g([8,3]),{face:-1}),figure('peregrine',...g([4,3]),{face:1}),figure('puffin',...g([9,4]),{face:-1}),figure('washer',...g([2,5]),{pic:img.washer,fixed:1,h:1.05}),figure('clerk',...g([10,6]),{pic:img.clerk,fixed:1,h:1.05})])};
+ const folk=()=>Object.keys(met).length,ready_=()=>table&&folk()>=3;
+ const mapRoom=async()=>{
+  const m=t_=>placeAt('map_room',t_),R=DATA.areas.map_room;setStage('map_room',[figure('maeve',...m([2,3])),...ids.map(id=>figure(id,...m(R.party[id]))),figure('swan',...m([6,2]),{face:-1}),figure('puffin',...m([6,4]),{face:-1}),figure('peregrine',...m([7,5]),{face:-1})]);
+  look(800,470,1,true);title('LIMERICK','The map room','',2.8);await fadeTo(0,1800);thunder(1);await say(SAY.MAP_ROOM_ARRIVE);let back=false;
+  await roam({done:()=>back,goal:()=>table?'Speak to the knights, or go back out to the courtyard.':'Look at the great table of Ireland.',leave:()=>table&&['Courtyard','leave',true],spots:[{x:800,y:470,sx:430,sy:640,drop:60,label:'The county table',todo:()=>!table,run:async()=>{if(!table){table=true;await say(SAY.TABLE_FIRST)}await counties()}},
+   ...['swan','puffin','peregrine'].map(id=>({who:id,label:DATA.party[id]?.label||{swan:'Swan',puffin:'Puffin',peregrine:'Peregrine'}[id],run:speak('map'+id,M_[id])})),...friends('map_room',ids)]});
+  flags().map_viewed=true;await fadeTo(1,600)};
+ yard(...g([6,3]));PLACES.gate.weather='drizzle';look(690,420,1,true);title('LIMERICK','The courtyard','The rain has eased',3);await fadeTo(0,2200);
+ while(!over){
+  await roam({done:()=>over||inside,goal:()=>ready_()?'You have seen enough. Speak to Swan.':table?`Talk with Limerick’s people (${Math.min(3,folk())} of 3)`:'Talk with Limerick’s people, or go in to the map room.',spots:[
+   {x:690,y:236,sx:690,sy:316,label:'The map room',todo:()=>!table,run:async()=>{if(!feather){feather=true;stage.top=()=>shadowOver(stage.over0);stage.over0=t;hiss('wind',.35,.2);await sleep(1500);await say(SAY.FEATHER);flags().feather_seen=true;stage.top=null}inside=true}},
+   ...['washer','clerk'].map(id=>({who:id,label:{washer:'Washerwoman',clerk:'Clerk'}[id],todo:()=>!met[id],run:async()=>{await speak('hall'+id,{washer:H_.washer,clerk:H_.clerk}[id])();met[id]=1}})),
+   ...[['notice',430,300],['plaque',905,300]].map(([id,x,y])=>({x,y:y-70,sx:x,sy:y+26,drop:40,label:{notice:'Notice',plaque:'The Shannon Accord'}[id],todo:()=>!met[id],run:async()=>{await speak('hall'+id,H_[id])();met[id]=1}})),
+   {who:'swan',label:'Swan',todo:ready_,run:async()=>{if(!ready_())return say(SAY.SWAN_NOT_READY);await say(SAY.SWAN_END_LINES);over=true}},
+   {who:'peregrine',label:'Peregrine',run:speak('hallp',H_.peregrine_hall)},{who:'puffin',label:'Puffin',run:speak('hallpu',H_.puffin_hall)},...friends('hall',ids)]});
+  if(inside){await fadeTo(1,600);await mapRoom();inside=false;yard(690,330);look(690,420,1,true);await fadeTo(0,700)}
+ }
+ flags().castle_explored=true;PLACES.gate.weather='rain'
+};
+function shadowOver(b){const f=(t-b)/2.4;if(f<0||f>1||fast)return;c.save();c.fillStyle=`rgba(4,6,14,${.55*Math.sin(f*Math.PI)})`;c.fillRect(0,0,W,H);c.restore()}
+// the county table: what Maeve knows so far
+async function counties(){
+ const L=DATA.lore,f=flags();learn([]);let k;
+ do{k=await choose('Which county will Maeve look at?',[...Object.entries(L.COUNTY_NAMES).map(([id,label])=>({id,label})),{id:'no',label:'Step back from the table'}],true);
+  if(k!=='no'){stage.top=()=>countyCard(k);await sleep(120);talk=null;await new Promise(done=>{ask={text:'',options:[{label:'Close'}],at:t,done}});ask=null;stage.top=null}}while(k!=='no')
+}
+function countyCard(id){
+ const L=DATA.lore,known=flags().lore||{},x0=(W/U-900)/2,[a,b]=L.COLOURS[id];c.save();c.fillStyle='rgba(5,6,12,.6)';c.fillRect(0,0,W,H);c.scale(U,U);c.translate(x0,0);
+ const notes=(L.NOTES[id]||[]).flatMap(n=>rowsOf(n,740,31)),fields=Object.entries(L.FIELD_LABELS).map(([k,label])=>[label,known[id+'.'+k]?rowsOf(known[id+'.'+k],520,33):['Not yet known']]),h=150+fields.reduce((s,q)=>s+q[1].length*42+18,0)+40+notes.length*40+40,y=Math.max(20,(uh-190-h)/2);
+ clayStrip(28,y,844,h,'#'+a,8);clayStrip(38,y+9,824,h-18,'#0c252c',5);clayStrip(38,y+9,824,104,'#'+a,5);inkText(L.COUNTY_NAMES[id].toUpperCase(),450,y+58,60,700,'#'+(b==='1f5e8c'?'fff2d6':b));
+ let q=y+158;for(const [label,rows] of fields){type32(label,78,q,31,'#ffbf43',240,'left');rows.forEach((r,i)=>type32(r,322,q+42*i,33,r==='Not yet known'?'#8b9ca0':'#fff2d6',530,'left'));q+=rows.length*42+18}
+ c.strokeStyle='#ffffff22';c.lineWidth=3;c.beginPath();c.moveTo(78,q);c.lineTo(822,q);c.stroke();q+=36;notes.forEach((r,i)=>type32(r,78,q+40*i,31,'#d9cfb8',760,'left'));c.restore()
+}
+// ---------------------------------------------------------------- 7: the workshop below
+const shop=()=>['pig','rooster'];
+SCENES[7]=async()=>{
+ const w=t_=>placeAt('workshop',t_),T=things('workshop'),saw={};
+ setStage('workshop',[figure('swan',330,640),figure('maeve',300,650),figure('pig',285,655),figure('rooster',270,660),figure('puffin',262,664),figure('peregrine',255,668)]);for(const f of stage.people)f.hide=true;stage.lamps=[0,0];stage.still=true;look(470,560,1.08,true);title('LIMERICK','Below the castle','',2.8);await fadeTo(0,1700);
+ await Promise.all([['swan',[6,5]],['maeve',[4,6]],['pig',[5,9]],['rooster',[7,8]],['puffin',[1.4,8]],['peregrine',[1.5,6.2]]].map(async([id,tile],i)=>{await sleep(i*420);who(id).hide=false;await walk(id,...w(tile),1)}));stage.still=false;
+ const dark=SAY.WORKSHOP_DARK;await say(dark);
+ stage.still=true;await say(SAY.WORKSHOP_LAMPS);who('swan').back=true;look(850,430,1.0);for(const i of [0,1]){blip('mail',.8,.09);await sleep(260);const b=t;while(t-b<.9){stage.lamps[i]=cl((t-b)/.9)*(fast?1:.75+.25*Math.sin(t*31)*(1-cl((t-b)/.9)));await sleep(16)}stage.lamps[i]=1;await sleep(240)}
+ // the camera climbs the machine
+ stage.pan=1.1;look(885,470,1.75);await sleep(1300);look(885,250,1.75);hiss('storm',.4,.12);await sleep(2300);stage.pan=0;who('swan').back=false;stage.still=false;await say(SAY.WORKSHOP_ARRIVE);
+ const four=DATA.areas.workshop.evidence,n=()=>four.filter(k=>saw[k]).length;let told=false;
+ const spot={clare_letters:[385,330,470,520,'Letters'],orders:[668,350,690,520,'Sealed orders'],mech:[885,215,860,560,'The machine'],invasion_maps:[1275,320,1200,545,'Maps']};
+ await roam({done:()=>told,goal:()=>n()<4?`Look over what Limerick has hidden below (${n()} of 4)`:'You have seen it all. Ask Swan about the king.',spots:[
+  ...four.map(k=>({x:spot[k][0],y:spot[k][1],sx:spot[k][2],sy:spot[k][3],drop:50,label:spot[k][4],todo:()=>!saw[k],run:async()=>{who('maeve').back=true;await speak('shop'+k,T[k])();who('maeve').back=false;saw[k]=1}})),
+  {x:1370,y:500,sx:1230,sy:680,drop:90,label:'The engineer',run:async()=>speak('shopeng',T.engineer,n()>=4)()},{who:'swan',label:'Swan',todo:()=>n()>=4,run:async()=>{if(n()>=4)told=true;else await speak('shopswan',T.swan)()}},
+  {who:'puffin',label:'Puffin',run:speak('shoppuf',T.puffin)},{who:'peregrine',label:'Peregrine',run:speak('shopper',T.peregrine)},...friends('workshop',shop())]});
+ stage.close=1.3;who('maeve').face=Math.sign(who('swan').x-who('maeve').x)||1;await say(SAY.WORKSHOP_REVEAL);
+ const s=who('swan');stage.still=true;look(s.x,s.y-200,1.1);await crowd([['puffin',s.x+95,s.y+18],['peregrine',s.x-95,s.y+22]],1.15);who('puffin').face=who('peregrine').face=Math.sign(who('maeve').x-s.x);stage.still=false;await say(SAY.WORKSHOP_REVEAL_2.slice(0,-1));
+ stage.still=true;look(850,470,1);const b=t;while(t-b<2.4&&!skip){stage.lamps[0]=stage.lamps[1]=1-cl((t-b)/2.4)*(.8+.2*Math.sin(t*27));await sleep(16)}await say(SAY.WORKSHOP_REVEAL_2.slice(-1));flags().workshop_revealed=true;stage.close=0
+};
+// ---------------------------------------------------------------- 9: back in the cellar, and the bell
+SCENES[9]=async()=>{
+ const w=t_=>placeAt('workshop',t_);setStage('workshop',[figure('swan',...w([6,5.2]),{face:-1}),figure('puffin',...w([7,5.6]),{face:-1}),figure('peregrine',...w([8,5]),{face:-1}),figure('maeve',...w([4,6.4])),figure('pig',...w([5,9])),figure('rooster',...w([3.2,8.2]))]);
+ look(850,520,1,true);await fadeTo(0,1500);await say(SAY.WORKSHOP_AFTER);
+ const bell=(k=1)=>{voice('steel',.16,.34*k);voice('steel',.32,.13*k);quake(.9,.8);grit(k)};stage.still=true;look(850,420,1);bell();await sleep(1300);await say(SAY.WORKSHOP_BELL.slice(0,3));stage.still=true;look(850,420,1);bell(.9);await sleep(900);bell(1);await sleep(620);hiss('roar',.5,.3);quake(2,1.7);grit(1.6);await say(SAY.WORKSHOP_BELL.slice(3));
+ stage.still=false;quake(1,.7);grit(.7);await say(SAY.WORKSHOP_COMMOTION);
+ stage.still=true;look(420,600,1.05);await block(()=>crowd([['maeve',280,650],['swan',300,652],['rooster',285,668],['pig',270,672],['peregrine',290,646]],1.7));flags().alarm_seen=true
+};
+function grit(k){if(fast)return;const p=stage.place;for(let i=0;i<5;i++)puff(p.w*(.2+.6*rnd(t+i*3)),p.h*(.15+.16*rnd(t+i)),70*k,6,1.8,.35,'#a48e78')}
+// ---------------------------------------------------------------- 10: up and out
+SCENES[10]=async()=>{
+ const g=t_=>placeAt('corridor',t_),T=things('corridor'),A=DATA.areas.corridor.party,early=['broc','heron','hedgehog'],late=[['swan',[7.2,4.1]],['maeve',[5.4,3.9]],['pig',[4.1,4.2]],['rooster',[2.9,3.9]],['puffin',[1.7,4.2]],['peregrine',[.8,3.8]]];
+ setStage('corridor',[...early.map(id=>figure(id,...g(A[id]),{face:-1})),...late.map(([id])=>figure(id,300,600,{hide:true}))]);stage.still=true;look(520,560,1.05,true);title('LIMERICK','Up and out','',2.6);await fadeTo(0,1500);
+ await Promise.all(late.map(async([id,tile],i)=>{await sleep(i*300);who(id).hide=false;await walk(id,...g(tile),1.35)}));stage.still=false;const L=SAY.CORRIDOR_ARRIVE;await say(L.slice(0,5));quake(2.2,1.2);grit(1.4);hiss('storm',.5,.22);await say(L.slice(5));let out=false;
+ await roam({done:()=>out,goal:()=>'Go out through the broken wall.',leave:()=>['Go on','leave',true],spots:[{x:1400,y:470,sx:1290,sy:640,drop:60,label:'The way out',todo:()=>true,run:async()=>{out=true}},
+  ...[['beam',830,430,830,650],['roof_hole',1010,330,980,680],['shield',1215,560,1190,655]].map(([id,x,y,sx,sy])=>({x,y,sx,sy,drop:50,label:T[id].label,run:speak('cor'+id,T[id])})),
+  ...['swan','puffin','peregrine'].map(id=>({who:id,label:NAMES_[id],run:speak('cor'+id,T[id])})),...friends('corridor',['broc','heron','hedgehog','pig','rooster'])]});
+ await say(SAY.CORRIDOR_EXIT);await fadeTo(1,650);
+ const r=t_=>placeAt('ruin',t_),R=things('courtyard_ruin'),B=DATA.areas.courtyard_ruin.party,ids=['heron','broc','hedgehog','pig','rooster'],from=[196,470];
+ PLACES.ruin.behind=null;setStage('ruin',[figure('maeve',...from),...ids.map(id=>figure(id,...from)),...['swan','puffin','peregrine'].map(id=>figure(id,...from))]);for(const f of stage.people)f.hide=true;stage.still=true;look(1010,330,1.05,true);stage.pan=.7;quake(3,1.2);hiss('roar',.42,.28);hiss('storm',.5,.3,.3);await fadeTo(0,1700);look(420,430,1.05);
+ const goal_=[['swan',[5,5]],['maeve',[4,5.6]],['rooster',B.rooster],['heron',B.heron],['broc',B.broc],['pig',B.pig],['puffin',[5,3]],['hedgehog',B.hedgehog],['peregrine',[5,6.4]]];
+ await Promise.all(goal_.map(async([id,tile],i)=>{await sleep(500+i*300);who(id).hide=false;await walk(id,...r(tile),1.4)}));stage.pan=0;stage.still=false;const Q=SAY.RUIN_ARRIVE;await say(Q.slice(0,1));stage.still=true;look(1240,330,1.1);quake(1.6,1.3);hiss('storm',.45,.3);await sleep(900);await say(Q.slice(1,5));stage.still=false;await say(Q.slice(5));
+ stage.still=true;look(560,400,1);await block(()=>Promise.all([crowd([['swan',...from],['peregrine',...from]],1.7),crowd([['broc',330,330],['heron',360,322]],1.7)]));for(const id of ['swan','peregrine','broc','heron'])who(id).to=0;stage.still=false;await say(SAY.RUIN_SPLIT);let go=false;
+ await roam({done:()=>go,goal:()=>'Make for the outer gate.',leave:()=>['Go on','leave',true],spots:[{x:690,y:548,sx:690,sy:600,label:'The outer gate',todo:()=>true,run:async()=>{go=true}},
+  ...[['ruin_stall',312,400,350,520],['ruin_cart',940,380,900,500],['ruin_slab',596,330,600,430],['ruin_masonry',430,300,430,400]].map(([id,x,y,sx,sy])=>({x,y,sx,sy,drop:50,label:R[id].label,run:speak(id,R[id])})),
+  {who:'puffin',label:'Puffin',run:speak('ruinpuf',R.puffin)},...friends('courtyard_ruin',['pig','rooster','hedgehog'])]});
+ stage.still=true;look(690,520,1.1);await block(()=>crowd([['maeve',690,640],['puffin',676,640],['rooster',704,644],['pig',680,646],['hedgehog',700,648]],1.8))
+};
+const NAMES_={swan:'Swan',puffin:'Puffin',peregrine:'Peregrine'};
+// ---------------------------------------------------------------- 12: the officer yields
+SCENES[12]=async()=>{
+ const S=k=>SETS['surrender.'+k],set=(k,v)=>{flags()[k]=v};
+ setStage('surrender',[figure('officer',730,470,{face:-1,fixed:1}),figure('maeve',250,650),figure('hedgehog',210,668),figure('puffin',1010,600,{face:-1}),figure('rooster',1100,640,{face:-1})]);stage.still=true;look(700,360,1.05,true);title('AT THE OUTER GATE','The officer yields','',3,84);await fadeTo(0,1900);
+ look(590,470,1.05);await crowd([['maeve',500,592],['hedgehog',375,612],['puffin',930,600],['rooster',1030,618]],1.1);stage.still=false;await say(S('yield'));let out=null;
+ stage.close=1;while(!out){
+  lookAt(who('officer'),1.05,-60);const a=await choose('What will Maeve do with the officer?',[{id:'release',label:'Release him',hint:'He walks free.'},{id:'imprison',label:'Imprison him',hint:'He is kept prisoner.'},{id:'bargain',label:'Hear his terms',hint:'He offers something for his life.'}]);set('surrender_choice',a);
+  if(a!=='bargain'){out=a;break}await say(S('bargain'));
+  while(!out){
+   lookAt(who('officer'),1.05,-60);const b=await choose('The officer offers his knowledge for his life. Maeve answers:',[{id:'honour',label:'Honour the bargain',hint:'He and his pack go free after they talk.'},{id:'break_imprison',label:'Imprison him anyway',hint:'He talks, and stays in chains.'},{id:'execute',label:'Execute him',hint:'Ruairí will object.'}]);
+   if(b!=='execute'){out=b;break}set('surrender_rooster_objected',true);await say(S('object'));
+   if(await choose('Ruairí has spoken against it. Execute the officer who yielded?',[{id:'confirm',label:'Execute him',hint:'This cannot be taken back.'},{id:'stand_down',label:'Stand down',hint:'Go back to the bargain.'}])==='confirm')out='execute'
+  }
+ }
+ set('surrender_outcome',out);const f=who('officer');
+ if(out==='execute'){stage.still=true;await fadeTo(1,900);hiss('steel',.7,.16);f.hide=true;await sleep(900);stage.still=false;look(520,470,1.12,true);await fadeTo(0,900)}
+ await say(S(out==='break_imprison'?'break':out));
+ if(out==='release'||out==='honour'){stage.still=true;look(700,360,1.05);f.to=0;await sleep(1400)}else if(out!=='execute'){blip('mail',.7,.12);await sleep(700)}
+};
+// ---------------------------------------------------------------- 1, 4 and 13: stand-ins until Seán's films are made. They have no words of their own.
+// Tarbh is a jointed model made in Blender (art3d/clay_folk.py); each step is a picture of it, so his legs swing at the hip and nothing bends.
+const WALK=12;
+function ridge(x0,x1,y,amp,seed,col,shift){c.fillStyle=col;c.beginPath();c.moveTo(x0,2000);for(let x=x0;x<=x1;x+=6){const q=x+shift;c.lineTo(x,y+amp*(.5*Math.sin(q*.011+seed)+.32*Math.sin(q*.027+seed*2)+.12*Math.sin(q*.09+seed*3)))}c.lineTo(x1,2000);c.fill()}
+function tufts(x0,x1,y,amp,seed,shift,col){c.strokeStyle=col;c.lineWidth=1.6;c.lineCap='round';const a=Math.floor((x0+shift)/7),b=Math.ceil((x1+shift)/7);c.beginPath();for(let i=a;i<b;i++){const q=i*7+4*rnd(i),x=q-shift,g=y+amp*(.5*Math.sin(q*.011+seed)+.32*Math.sin(q*.027+seed*2)+.12*Math.sin(q*.09+seed*3)),h=5+13*rnd(i*3),w=2.2*Math.sin(t*1.3+i*.4)+4*(rnd(i*7)-.5);c.moveTo(x,g+3);c.quadraticCurveTo(x,g-h*.6,x+w,g-h)}c.stroke()}
+function mist(y,n,a,col,seed){c.save();for(let i=0;i<n;i++){const x=((i/n*1.4+t*.006*(1+rnd(i+seed)))%1.4-.2)*1672;softBlob(x,y+30*rnd(i*3+seed),150+90*rnd(i),col,a)}c.restore()}
+function road(storm){return {pic:'valley',size:()=>100,floor:[0,0,1672,941],weather:storm?'rain':null,sound:storm?[['rain',1,.05,-.2],['wind',.6,.05,.3]]:[['wind',.7,.05,0]],
+ draw(){const x=stage.go||0;c.drawImage(img.valley,0,0,1672,941);if(storm){c.save();c.globalCompositeOperation='multiply';c.fillStyle='#7d86a6';c.fillRect(0,0,1672,941);c.restore()}
+  mist(470,9,.10,storm?'#8f9cc0':'#8fb0e8',1);ridge(eye.x-520,eye.x+520,632,30,3,storm?'#0d1322':'#0c1830',x*.35);mist(640,8,.12,storm?'#6f7c9e':'#7d9cd8',7)},
+ behind(){const x=stage.go||0,cx=eye.x+(stage.off||0),w=stage.big||410,k=(stage.walked||0)*WALK,n=(Math.floor(k)%WALK+WALK)%WALK,sheet=img.tarbh_walk,cw=sheet.width/4,ch=sheet.height/3,h=w*ch/cw,sink=2.4*Math.abs(Math.sin(k/WALK*TAU));
+  softBlob(cx+10,756,w*.46,'#000000',.6);c.drawImage(sheet,n%4*cw,Math.floor(n/4)*ch,cw,ch,cx-w/2,770-h*.97+sink,w,h);
+  if(!fast){const g=.75+.2*Math.sin(t*8)+.1*Math.sin(t*13);c.save();c.globalCompositeOperation='screen';softBlob(cx-w*.045,770-h*.93+sink,w*.13,'#ff9a45',.5*g);c.restore()}
+  ridge(eye.x-520,eye.x+520,768,14,9,storm?'#0a0d13':'#0a1118',x);tufts(eye.x-520,eye.x+520,768,14,9,x,storm?'#1a2430':'#1c3040')},
+ over(){const x=stage.go||0;mist(800,6,.10,storm?'#59658a':'#5f7cb8',12);ridge(eye.x-520,eye.x+520,880,34,5,'#05070b',x*1.8);tufts(eye.x-520,eye.x+520,880,34,5,x*1.8,'#0d131b')}}}
+PLACES.road=road(false);PLACES.storm=road(true);
+async function journey(id,from,to,sec,words){
+ setStage(id);stage.still=true;stage.walked=0;stage.go=0;stage.big=430;look(from,480,1,true);let beat_=0;
+ stage.tick=dt=>{stage.walked+=dt/3.6;stage.go+=dt*430*.30/3.6*2;const n=Math.floor(stage.walked*4);if(n!==beat_){beat_=n;stage.shake=t+.22;stage.quake=.4;hiss('storm',.32,.12);blip('earth',.45,.10)}};
+ const q={done:false};talk=null;note=' ';await fadeTo(0,900);words();const b=t;
+ await block(async()=>{while(t-b<sec&&!skip){const k=ease((t-b)/sec);look(lerp(from,to,k),480,1,true);if(id==='storm'&&t-stage.flash>4.2+3*rnd(Math.floor(t)))thunder(1);await sleep(16)}});note='';stage.tick=null
+}
+SCENES[1]=()=>journey('road',420,1080,13,()=>{card={at:t,len:5.4,top:'CHAPTER ONE',big:'RÍ TACTICS',low:'Maeve rides for Limerick, carried by Tarbh.',size:112,y:.30}});
+SCENES[4]=()=>journey('storm',760,1240,10,()=>{card={at:t,len:4.4,top:'THE NEXT NIGHT',big:'The road west',low:'',size:92,y:.30}});
+// the titans above the castle
+PLACES.titans={pic:'valley',size:()=>100,floor:[0,0,1672,941],dust:true,sound:[['wind',.5,.08,0]],draw(){
+ const x=836,q=stage.act||{},a=q.t0!=null?t-q.t0:0;const g=c.createLinearGradient(0,0,0,941);g.addColorStop(0,'#1a0b17');g.addColorStop(.45,'#5a1512');g.addColorStop(.72,'#c4461a');g.addColorStop(1,'#240a0c');c.fillStyle=g;c.fillRect(0,0,1672,941);
+ c.save();for(let i=0;i<16;i++){const f=(t*.02+rnd(i))%1;softBlob(x-330+660*rnd(i*3)+40*Math.sin(t*.3+i),620-520*f,90+110*f,i%3?'#1b0a10':'#3a1210',.5*Math.sin(f*Math.PI))}c.restore();
+ const fall=q.fall!=null?ease((t-q.fall)/1.5):0,toad=img.toad_titan;
+ if(toad){const come=ease(a/5),tx=x+150-22*come,h=340,w=h*toad.width/toad.height,l=q.lash!=null?t-q.lash:9;c.drawImage(toad,tx-w/2,345+5*Math.sin(t*1.7),w,h);
+  if(l<.7){const k=l<.16?l/.16:1-(l-.16)/.54,x0=tx-52,y0=432,x1=lerp(x0,x-20,k),y1=lerp(y0,372,k);c.lineCap='round';for(const [lw,col] of [[17,'#5e0f14'],[11,'#b6313a'],[4,'#ee7a74']]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo((x0+x1)/2,y0-40*k,x1,y1);c.stroke()}}}
+ const im=img.tarbh_roar,w=520,h=w*im.height/im.width,z=q.rear?10*Math.sin(cl((t-q.rear)/1.1)*Math.PI):0;c.save();c.translate(x-150,720+260*fall);c.rotate(.30*fall);c.drawImage(im,-w/2,-h-z,w,h);c.restore();
+ c.save();for(let i=0;i<9;i++)softBlob(x-300+75*i+30*Math.sin(t*.4+i),705+14*Math.sin(i*2),88,'#2a0d10',.62);c.restore()},
+ over(){const x=836;c.fillStyle='#0b0509';for(const [a,b,h] of [[-300,120,150],[-180,70,215],[-110,190,120],[80,66,240],[146,130,140],[276,80,190]]){const y=941-h;c.fillRect(x+a,y,b,h+10);for(let i=0;i<b-6;i+=22)c.fillRect(x+a+i,y-12,13,14)}
+  c.fillStyle='#ffb347';for(const [a,y] of [[-150,770],[104,742],[-60,860],[190,846],[300,796]]){c.globalAlpha=.7+.3*Math.sin(t*5+a);c.fillRect(x+a,y,7,12)}c.globalAlpha=1;c.save();for(let i=0;i<8;i++){const f=(t*.04+i/8)%1;softBlob(x-280+80*i,900-240*f,60+80*f,'#1c0a0e',.5*Math.sin(f*Math.PI))}c.restore();embersAt(x-120,880,300,420,16);embersAt(x+160,880,260,460,14)}};
+SCENES[13]=async()=>{
+ setStage('titans');stage.still=true;stage.act={t0:t};look(836,470,1,true);const q=stage.act;title('ABOVE LIMERICK','The titans','',3,104);await fadeTo(0,2600);
+ await block(async()=>{look(790,430,1.12);await sleep(900);q.rear=t;hiss('roar',.38,.4);hiss('storm',.45,.35);quake(1.6,1.6);await sleep(2300);hiss('croak',.32,.4);quake(1,1);look(880,430,1.12);await sleep(1900);
+  look(836,430,1.16);await sleep(700);q.lash=t;hiss('swing',.5,.3);await sleep(170);stage.flash=t;hiss('strike',.45,.5);quake(1.1,2.2);await sleep(1100);hiss('grunt',.35,.4);await sleep(700);q.fall=t;hiss('storm',.35,.5);quake(2.4,1.4);await sleep(1300);puff(720,800,260,20,3,.75,'#5a3a30');hiss('storm',.28,.6);quake(1.8,2.8);await sleep(1300)})
+};
+// ---------------------------------------------------------------- 14: Tarbh comes down
+SCENES[14]=async()=>{
+ const L=SETS['final_intro.separation'];PLACES.ruin.behind=null;setStage('ruin',[figure('maeve',540,590),figure('hedgehog',860,612,{face:-1}),figure('puffin',960,580,{face:-1}),figure('pig',1040,612,{face:-1}),figure('rooster',1130,584,{face:-1})]);
+ look(690,430,1,true);stage.still=true;await fadeTo(0,1300);await sleep(500);
+ await fallTarbh(L[0]);stage.still=false;await say(L.slice(1,3));stage.still=true;look(560,430,1.12);for(const id of ['hedgehog','puffin','pig','rooster'])who(id).to=0;await say(L.slice(3));await sleep(500)
+};
+async function fallTarbh(first){
+ const p=stage.place,b=t;stage.fallen=-900;p.behind=()=>{const im=img.tarbh_down,w=780,h=w*im.height/im.width,y=stage.fallen;if(y>-880){softBlob(700,520,430,'#05040a',.5*cl(1+y/500));c.drawImage(im,700-w/2,548-h+y,w,h)}};
+ stage.top=null;look(690,330,1.05);for(const f of stage.people)f.hop=t;hiss('roar',.3,.35);quake(1.4,.8);await sleep(1100);
+ await block(async()=>{const s0=t;while(t-s0<.62&&!skip){stage.fallen=-900*(1-((t-s0)/.62)**2);await sleep(16)}});stage.fallen=0;stage.flash=-9;quake(2.6,3.2);hiss('storm',.3,.7);hiss('stone',.35,.5,.06);hiss('wood',.3,.3,.2);
+ for(const f of stage.people)f.hop=t+.05;puff(700,540,300,24,3.6,.85);puff(560,560,170,12,3,.6);puff(880,560,190,12,3.2,.6);embersAt;await sleep(1500);await say([first]);PLACES.ruin.done=1
+}
+
+async function start(){
+ fit();fast=matchMedia('(prefers-reduced-motion: reduce)').matches;const q=hub()?.battlePrefs;if(q){muted=!!q[0];fast=fast||!!q[1]}
+ await Promise.all([...Object.entries(PICS).map(([k,v])=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{img[k]=i;ok()};i.onerror=()=>no(Error('picture '+k));i.src=v})),document.fonts?.load('400 40px "Lilita One"'),document.fonts?.load('800 40px Nunito')]);
+ window.riStory=n=>playScene(n);window.riReady=true;requestAnimationFrame(frame);
+ playScene(hub()?hub().riScene:+(new URLSearchParams(location.search).get('scene')||2))
+}
+start();
+
+})();
+</script></html>
