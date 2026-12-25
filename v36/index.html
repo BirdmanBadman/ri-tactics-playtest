@@ -25,7 +25,7 @@
 <button class="lead" onclick="visitYard()">Visit the Training Yard</button><button onclick="skipYard()">Continue the story</button></div></main></section>
 <section hidden id="pause" role="dialog" aria-modal="true" aria-labelledby="pausedAt"><main><h1>Paused</h1><div class="slab"><p id="pausedAt"></p>
 <button class="lead" onclick="carryOn()">Carry on</button><button id="skipOn" onclick="nextScene()">Skip scene</button><button onclick="home()">Main menu</button></div></main></section>
-<section hidden id="load"><main><b></b><h2></h2><i></i><p></p></main></section>
+<section hidden id="load"><main><div class="peek"><span></span></div><b></b><h2></h2><i></i><p></p></main></section>
 <nav hidden id="bar"><button onclick="closeStory()" aria-label="Back to the scene list">‹ Scenes</button><button id="prev" onclick="step(-1)" aria-label="Previous scene">◀</button><span id="where"></span><button id="next" onclick="step(1)" aria-label="Next scene">▶</button></nav>
 <style>
 @font-face{font-family:"Lilita One";font-weight:100 900;src:url(a/b95fa9f47cab30a9.woff2) format("woff2")}@font-face{font-family:"Nunito";font-weight:100 900;src:url(a/9ab4f941575d2a8c.woff2) format("woff2")}
@@ -36,12 +36,16 @@
 #bar button:disabled{opacity:.35}
 body.playing iframe{top:52px;height:calc(100% - 52px)}
 #stage{background:#000}
-#load{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 38%,#7a3b16 0,#2b1a1c 34%,#07131a 72%);color:#fff2d6;font:800 17px/1.45 Nunito,system-ui;text-align:center;transition:opacity .34s}
+#load{position:fixed;inset:0;z-index:6;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 34%,#23425a 0,#122231 40%,#070f16 78%);color:#fff2d6;font:800 17px/1.45 Nunito,system-ui;text-align:center;transition:opacity .5s ease}
 #load[hidden]{display:none}#load.gone{opacity:0;pointer-events:none}
-#load main{width:min(82vw,380px)}#load b{color:#ffbf43;letter-spacing:.06em}
+#load main{width:min(86vw,400px)}
+/* a look at the place you are going to: its little picture from the scene list, slowly coming closer */
+#load .peek{position:relative;aspect-ratio:388/184;margin:0 0 26px;border:6px solid #2b5c6b;border-radius:24px 18px 26px 20px;overflow:hidden;transform:rotate(-1.2deg);box-shadow:0 7px 0 #0a1a22,0 18px 34px #000a,inset 0 0 0 3px #0b242c}
+#load .peek span{position:absolute;inset:0;background:url(a/640fe4b3ea58333b.webp) 0 0/300% 600%;animation:peek 7s ease-out both}#load .peek:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 36px 8px #06101acc;border-radius:16px}
+@keyframes peek{from{transform:scale(1.02)}to{transform:scale(1.16)}}#load b{color:#ffbf43;letter-spacing:.06em}
 #load h2{margin:4px 0 22px;font:400 clamp(34px,10vw,46px)/1.05 'Lilita One',Nunito,system-ui;color:#ffe9b4;transform:skewX(-7deg);text-shadow:0 3px 0 #8a4a2c,0 6px 0 #1a0d0a}
 #load i{display:block;height:12px;margin:0 auto 24px;width:210px;border-radius:9px;background:linear-gradient(90deg,#efa841 0 38%,#0b242c 38%);background-size:300% 100%;box-shadow:inset 0 2px 3px #0008,0 0 0 4px #0b242c;animation:load 1.5s ease-in-out infinite alternate}
-#load p{margin:0;color:#d9cfb8}@keyframes load{from{background-position:100% 0}to{background-position:20% 0}}@media(prefers-reduced-motion:reduce){#load i{animation:none}}
+#load p{margin:0;color:#d9cfb8}@keyframes load{from{background-position:100% 0}to{background-position:20% 0}}@media(prefers-reduced-motion:reduce){#load i,#load .peek span{animation:none}}
 #offer,#pause{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#ffcf6b,#e8842f 48%,#b8501f);font:800 18px Nunito,system-ui;overflow:auto}
 #offer[hidden],#pause[hidden]{display:none}
 #offer main,#pause main{width:min(88vw,400px);padding:0 0 22px;text-align:center}
@@ -85,9 +89,10 @@ const TIPS=['Quills, walls and guarded tiles all turn a throw into a kill.','Ral
 const loader=document.querySelector('#load');let loading=0;
 function cover(n){
  loading=performance.now();if(!loader)return;const i=playing<0?0:playing;loader.querySelector('b').textContent='Scene '+(i+1)+' of '+scenes.length;loader.querySelector('h2').textContent=scenes[i];
+ const peek=loader.querySelector('.peek span');peek.style.backgroundPosition=(i%3*50)+'% '+(Math.floor(i/3)*20)+'%';peek.style.animation='none';void peek.offsetWidth;peek.style.animation='';
  loader.querySelector('p').textContent=TIPS[Math.floor(Math.random()*TIPS.length)];loader.hidden=false;loader.className=''
 }
-function uncover(){if(!loader||loader.hidden)return;loader.className='gone';setTimeout(()=>{if(loader.className==='gone')loader.hidden=true},360)}
+function uncover(){if(!loader||loader.hidden)return;loader.className='gone';setTimeout(()=>{if(loader.className==='gone')loader.hidden=true},520)}
 function awaitReady(f){
  let n=0;const look=()=>{let done=false;try{const w=f.contentWindow,a=w.document.querySelector('aside');done=w.riReady===true||(a?a.hidden:n>16&&w.document.readyState==='complete')}catch{done=true}if(done||n++>260)return uncover();setTimeout(look,90)};look()
 }
