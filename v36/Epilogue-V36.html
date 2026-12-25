@@ -4786,10 +4786,10 @@ function graded(paint,tint,lights=[]){
  for(const [x,y,r,col] of lights){const q=g.createRadialGradient(x,y,10,x,y,r);q.addColorStop(0,col);q.addColorStop(1,col.slice(0,7)+'00');g.fillStyle=q;g.fillRect(0,y0,w,h)}
  g.globalCompositeOperation='source-over';c.drawImage(layer36,0,y0,w,h)
 }
-const mood36=()=>fast?1:.86+.08*Math.sin(t*6.7)+.06*Math.sin(t*11.3+1);
+const fireNow37=()=>fast?1:.86+.08*Math.sin(t*6.7)+.06*Math.sin(t*11.3+1);
 function sparks37(x,y,n,up=420){if(fast)return;c.save();c.globalCompositeOperation='screen';for(let i=0;i<n;i++){const f=(t*(.16+.05*rnd36(i))+rnd36(i*3.7))%1;c.globalAlpha=.9*(1-f)*Math.min(1,f*8);disc(x+(rnd36(i)-.5)*50+46*f*Math.sin(f*7+i),y-up*f,2.4*(1-f)+.6,i%3?'#ffb35a':'#ff7a2c')}c.restore()}
 function flame37(x,y,s){
- const m=mood36();c.save();c.globalCompositeOperation='screen';const g=c.createRadialGradient(x,y-20,6,x,y-20,340*s*m);g.addColorStop(0,'rgba(255,150,60,.55)');g.addColorStop(.4,'rgba(255,110,40,.18)');g.addColorStop(1,'rgba(255,90,20,0)');c.fillStyle=g;c.fillRect(x-420,y-440,840,840);c.restore();
+ const m=fireNow37();c.save();c.globalCompositeOperation='screen';const g=c.createRadialGradient(x,y-20,6,x,y-20,340*s*m);g.addColorStop(0,'rgba(255,150,60,.55)');g.addColorStop(.4,'rgba(255,110,40,.18)');g.addColorStop(1,'rgba(255,90,20,0)');c.fillStyle=g;c.fillRect(x-420,y-440,840,840);c.restore();
  // soft bodies of fire that swell, climb and thin out, brightest where they start
  c.save();c.globalCompositeOperation='screen';for(let i=0;i<46;i++){
   const f=fast?rnd36(i):(t*(.85+.5*rnd36(i*3.1))+rnd36(i*7.7))%1,hot=i%3===0,px=x+(rnd36(i*5.9)-.5)*78*s*(1-f*.72)+(fast?0:9*Math.sin(t*4.2+i+f*5)*f)*s,py=y-(hot?74:128)*s*f**.9*(.7+.5*rnd36(i*2.3)),r=(hot?20:30)*s*(1-f*.62)*(.5+.5*Math.min(1,f*7)),al=(1-f)**1.15*Math.min(1,f*9);
@@ -4803,7 +4803,7 @@ const age37=()=>fast?99:t-set36.born;
 // ---- the shelter
 function shelter37(){
  const a=age37();zoom37(450,1215,1.05+.06*beat(a,0,30));c.drawImage(img.night,0,-220,900,2000);c.drawImage(img.shelter,0,-200,900,2000);
- const S=2.05,m=mood36(),up=set36.up||0;
+ const S=2.05,m=fireNow37(),up=set36.up||0;
  graded(()=>{
   // the machine, asleep: head down, arms hanging, nobody in the glass
   c.save();c.translate(742,1098);c.scale(1.85,1.85);shadow(c,0,4,66,24,.8);rigDraw({...rest36(),b:[0,92],n:[190,720],f:[770,700],cape:-.1},0,0,0,true,1,{empty:true});c.restore();
