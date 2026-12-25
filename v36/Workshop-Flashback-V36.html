@@ -787,7 +787,7 @@ async function memory(){
 let last=0;
 function loop(ms){
  requestAnimationFrame(loop);
- if(document.hidden||!playing)return;
+ if(document.hidden||window.riHold||!playing)return;
  const dt=Math.min(.115,(ms-last)/1000);if(dt<(beats.length?.014:.029))return;
  last=ms;t+=dt;
  for(const beat of [...beats]){
@@ -801,7 +801,7 @@ async function boot(){
  await Promise.all(Object.entries({kneel:'a/3502e24b3e8f396c.webp',fig:'a/e73a614cdeb857ba.webp',room:'a/3771927601f18a36.webp',empty:'a/aa5afac8c038474b.webp',shell:'a/26e39b9e779a70a7.png',king:'a/cd1e15e0d4d5ea26.webp',swan:'a/6e179dacbdc323f6.webp'}).map(async ([key,url])=>{
   const im=images[key]=new Image();im.src=url;await im.decode()
  }));
- $('load').hidden=true;window.riReady=true;try{if(window.parent!==window&&window.parent.riHub){$('menu').hidden=false;$('menu').onclick=()=>window.parent.postMessage({school:'home'},'*')}}catch{};resize();memory();requestAnimationFrame(loop)
+ $('load').hidden=true;window.riReady=true;try{if(window.parent!==window&&window.parent.riHub){$('menu').hidden=false;$('menu').onclick=()=>window.parent.postMessage({school:'pause'},'*')}}catch{};resize();memory();requestAnimationFrame(loop)
 }
 boot().catch(()=>{$('load').textContent='Refresh to reload the workshop.'});
 </script>

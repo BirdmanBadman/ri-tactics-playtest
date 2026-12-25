@@ -3038,6 +3038,7 @@ const emblems={
  Mount:'M-20 16 L-6 -1 L-2 8 L18 -17 M2 -17 H18 V0',
  'Curl up':'M19 0 A19 19 0 1 1 0 -19 Q20 -19 19 1 Q15 15 2 8 Q-9 2 0 -5',
  Next:'M-14 -16 L5 0 L-14 16 M14 -16 V16',
+ 'Skip scene':'M-20 -16 L-4 0 L-20 16 Z M2 -16 L18 0 L2 16 Z',
  Back:'M-19 0 H19 M-4 -16 L-20 0 L-4 16',
  Confirm:'M-20 0 L-5 15 L21 -15',
  Undo:'M-19 -6 H6 Q26 -6 15 12 Q11 18 -5 18 M-6 -19 L-20 -6 L-6 7',
@@ -4884,7 +4885,8 @@ function mobilePanel(){
  button(451,719,361,102,fast?'Reduced motion':'Full motion',stoneYard?'Motion':fast?'Motion reduced':'Full motion');
  button(88,847,351,102,swift?'Pace · Quick':'Pace · Standard','Pace');
  button(451,847,361,102,linkedGame()?'Who does what':'Save copy',linkedGame()?'Party':'Backup');
- button(88,975,724,102,linkedGame()?'Main menu':'Fit board',linkedGame()?'Home':'Reset view');
+ button(88,975,linkedGame()?351:724,102,linkedGame()?'Main menu':'Fit board',linkedGame()?'Home':'Reset view');
+ if(linkedGame())button(451,975,361,102,'Skip scene','Skip scene');
  
  button(88,1103,351,102,comboTips?'Combo tips · On':'Combo tips · Off','Tips',null,comboTips);
  button(451,1103,361,102,restart36(),stoneYard?'Restart':'Restart tutorial',null,sure36>performance.now())
@@ -5177,6 +5179,7 @@ function handle(k,v){
  if(tour32)return;
  if((k==='Restart'||k==='Restart tutorial')&&modal==='Paused'){if(sure36<performance.now()){sure36=performance.now()+4000;sound();targets=[];setTimeout(()=>{targets=[];wake()},4050);return}sure36=0}
  if(k==='Home'||k==='Party'){checkpoint();window.parent.postMessage({school:k.toLowerCase(),prefs:[muted,fast,swift,comboTips]},'*');return}
+ if(k==='Skip scene'){checkpoint();window.parent.postMessage({school:'next',prefs:[muted,fast,swift,comboTips]},'*');return}
  
  if(k==='Royal'&&!busy&&!modal){openClash();return}
  if(busy)return;entrances=null;

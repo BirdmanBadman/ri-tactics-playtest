@@ -23,6 +23,8 @@
 <section hidden id="stage"></section>
 <section hidden id="offer"><main><h1>Train before you travel?</h1><div class="slab"><div class="squad"><img alt="" src="a/db5b93687f3c85c3.webp"><img alt="" src="a/c79d4872aec6898a.webp"><img alt="" src="a/2babae0777983827.webp"></div><p>The Training Yard is open. Learn each ally’s abilities, or carry on. You can visit any time from the menu.</p>
 <button class="lead" onclick="visitYard()">Visit the Training Yard</button><button onclick="skipYard()">Continue the story</button></div></main></section>
+<section hidden id="pause" role="dialog" aria-modal="true" aria-labelledby="pausedAt"><main><h1>Paused</h1><div class="slab"><p id="pausedAt"></p>
+<button class="lead" onclick="carryOn()">Carry on</button><button id="skipOn" onclick="nextScene()">Skip scene</button><button onclick="home()">Main menu</button></div></main></section>
 <section hidden id="load"><main><b></b><h2></h2><i></i><p></p></main></section>
 <nav hidden id="bar"><button onclick="closeStory()" aria-label="Back to the scene list">‹ Scenes</button><button id="prev" onclick="step(-1)" aria-label="Previous scene">◀</button><span id="where"></span><button id="next" onclick="step(1)" aria-label="Next scene">▶</button></nav>
 <style>
@@ -40,18 +42,19 @@ body.playing iframe{top:52px;height:calc(100% - 52px)}
 #load h2{margin:4px 0 22px;font:400 clamp(34px,10vw,46px)/1.05 'Lilita One',Nunito,system-ui;color:#ffe9b4;transform:skewX(-7deg);text-shadow:0 3px 0 #8a4a2c,0 6px 0 #1a0d0a}
 #load i{display:block;height:12px;margin:0 auto 24px;width:210px;border-radius:9px;background:linear-gradient(90deg,#efa841 0 38%,#0b242c 38%);background-size:300% 100%;box-shadow:inset 0 2px 3px #0008,0 0 0 4px #0b242c;animation:load 1.5s ease-in-out infinite alternate}
 #load p{margin:0;color:#d9cfb8}@keyframes load{from{background-position:100% 0}to{background-position:20% 0}}@media(prefers-reduced-motion:reduce){#load i{animation:none}}
-#offer{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#ffcf6b,#e8842f 48%,#b8501f);font:800 18px Nunito,system-ui;overflow:auto}
-#offer[hidden]{display:none}
-#offer main{width:min(88vw,400px);padding:0 0 22px;text-align:center}
-#offer h1{position:relative;z-index:1;margin:0 -4px -26px;padding:16px 14px 18px;font:400 clamp(27px,8.2vw,36px)/1.05 'Lilita One',Nunito,system-ui;text-transform:uppercase;color:#ffe9b4;background:#1f4aa8;border:5px solid #ffcf5c;border-radius:20px 26px 18px 28px;transform:rotate(-1.6deg);text-shadow:0 3px 0 #0b1f55;box-shadow:inset 0 5px 0 #ffffff33,inset 0 -7px 0 #0b1f5566,0 7px 0 #7a3a12,0 14px 22px #5a240a99}
-#offer .slab{padding:46px 20px 22px;background:#ffe3ac;border:6px solid #e0893a;border-radius:30px 24px 34px 26px;box-shadow:inset 0 5px 0 #fff6,inset 0 -8px 0 #d9a45a66,0 8px 0 #7a3a12,0 18px 26px #5a240a99}
+#offer,#pause{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#ffcf6b,#e8842f 48%,#b8501f);font:800 18px Nunito,system-ui;overflow:auto}
+#offer[hidden],#pause[hidden]{display:none}
+#offer main,#pause main{width:min(88vw,400px);padding:0 0 22px;text-align:center}
+#offer h1,#pause h1{position:relative;z-index:1;margin:0 -4px -26px;padding:16px 14px 18px;font:400 clamp(27px,8.2vw,36px)/1.05 'Lilita One',Nunito,system-ui;text-transform:uppercase;color:#ffe9b4;background:#1f4aa8;border:5px solid #ffcf5c;border-radius:20px 26px 18px 28px;transform:rotate(-1.6deg);text-shadow:0 3px 0 #0b1f55;box-shadow:inset 0 5px 0 #ffffff33,inset 0 -7px 0 #0b1f5566,0 7px 0 #7a3a12,0 14px 22px #5a240a99}
+#offer .slab,#pause .slab{padding:46px 20px 22px;background:#ffe3ac;border:6px solid #e0893a;border-radius:30px 24px 34px 26px;box-shadow:inset 0 5px 0 #fff6,inset 0 -8px 0 #d9a45a66,0 8px 0 #7a3a12,0 18px 26px #5a240a99}
 #offer .squad{display:flex;justify-content:center;align-items:flex-end;height:118px;margin-bottom:10px}
 #offer .squad img{height:112px;margin:0 -9px;filter:drop-shadow(0 4px 2px #6b371555)}
 #offer .squad img:nth-child(2){height:122px;z-index:1}
-#offer p{margin:0 0 6px;color:#5c3216;line-height:1.38;text-shadow:none}
-#offer button{display:block;width:100%;min-height:60px;margin:14px 0 0;border:0;border-radius:20px 16px 22px 17px;background:#254b63;color:#fff2d6;font:800 20px Nunito,system-ui;text-shadow:none;cursor:pointer;box-shadow:inset 0 5px 0 #ffffff2e,inset 0 -7px 0 #0000003d,0 5px 0 #6b3715}
-#offer .lead{background:#efa841;color:#29190c}
-#offer button:active{transform:translateY(4px) scale(.985);box-shadow:inset 0 3px 0 #ffffff2e,inset 0 -4px 0 #0000003d,0 1px 0 #6b3715}
+#offer p,#pause p{margin:0 0 6px;color:#5c3216;line-height:1.38;text-shadow:none}
+#offer button,#pause button{display:block;width:100%;min-height:60px;margin:14px 0 0;border:0;border-radius:20px 16px 22px 17px;background:#254b63;color:#fff2d6;font:800 20px Nunito,system-ui;text-shadow:none;cursor:pointer;box-shadow:inset 0 5px 0 #ffffff2e,inset 0 -7px 0 #0000003d,0 5px 0 #6b3715}
+#offer .lead,#pause .lead{background:#efa841;color:#29190c}
+#offer button:active,#pause button:active{transform:translateY(4px) scale(.985);box-shadow:inset 0 3px 0 #ffffff2e,inset 0 -4px 0 #0000003d,0 1px 0 #6b3715}
+#pause{background:#07131ac9}#pause button[hidden]{display:none}
 </style>
 <script>
 const frame=document.querySelector('iframe'),games=[];
@@ -104,8 +107,10 @@ addEventListener('message',e=>{
  }
  if(menu&&e.source===menu.contentWindow&&e.data?.school==='back')return launch(AFTER[0]);
  if(menu||e.source!==frame.contentWindow)return;
- const kept=e.data?.prefs;if(['home','party'].includes(e.data?.school)&&Array.isArray(kept)&&kept.length>=4){window.battlePrefs=[...kept.slice(0,4),window.battlePrefs[4]!==false];keepPrefs()}
+ const kept=e.data?.prefs;if(['home','party','next'].includes(e.data?.school)&&Array.isArray(kept)&&kept.length>=4){window.battlePrefs=[...kept.slice(0,4),window.battlePrefs[4]!==false];keepPrefs()}
  if(e.data?.school==='home')return home();
+ if(e.data?.school==='pause')return pauseScene();
+ if(e.data?.school==='next')return nextScene();
  if(e.data?.school==='party')return lookUp();
  if(Number.isInteger(e.data?.story)&&current===7){const i=e.data.story;return i===window.riScene?launch(i):undefined}
  if(e.data?.route!==WIN_ROUTE[current]||!Array.isArray(e.data.prefs)||e.data.prefs.length!==4||!e.data.prefs.every(p=>typeof p==='boolean'))return;
@@ -136,8 +141,18 @@ const yardPage=attrs=>t=>t.replace('<html lang="en"','<html data-school="hub" '+
 function yardCover(open){if(!loader)return;cover(0);loader.querySelector('b').textContent='Training';loader.querySelector('h2').textContent=open==='puzzles'?'The puzzles':'The Training Yard'}
 function visitYard(){offer.hidden=true;yardCover();openMenu(LAZY[1],'Training Yard',yardPage('data-from="story"'))}
 function openYard(open='yard'){menu?.remove();yardCover(open);openMenu(LAZY[1],'Training Yard',yardPage(open==='puzzles'?'data-open="puzzles"':new URLSearchParams(location.search).has('yard')?'data-open="yard"':''))}
+// The menu button in a story scene pauses it. From here, and from a battle's own pause panel, the player can skip to the next scene.
+const paused=document.querySelector('#pause');
+function hold(on){try{frame.contentWindow.riHold=on}catch{}}
+function pauseScene(){
+ hold(true);document.querySelector('#pausedAt').textContent='Scene '+(playing+1)+' of '+scenes.length+': '+scenes[playing];
+ document.querySelector('#skipOn').hidden=playing>=scenes.length-1;paused.hidden=false;paused.querySelector('.lead')?.focus()
+}
+function carryOn(){paused.hidden=true;hold(false);frame.focus()}
+function nextScene(){const i=playing+1;return scenes[i]?launch(i):home('scenes')}
 let wantTab='';
 function home(tab=''){
+ paused.hidden=true;
  window.riPeeking=false; frame.hidden=true;frame.removeAttribute('srcdoc');stage.hidden=true;hideBar();menu?.remove();wantTab=tab;openMenu('Home-V36.html','Main menu')
 }
 // Paused in the middle of a fight, the player can look anybody up. The fight waits underneath.
@@ -179,7 +194,7 @@ function closeStory(){home('scenes')}
 // What the game calls (same site, so it can reach this window).
 window.riSaved=()=>{let far=0;try{far=Number(localStorage.getItem('ri.story.far'))||0}catch{}return {at:save.beat_index,far:Math.max(far,save.beat_index),flags:save.flags}};
 // The phone's back button: first close what is open, then go to the menu, then leave.
-window.riBack=()=>{if(!offer.hidden){skipYard();return true}if(window.riPeeking){lookedUp();return true}if(menu){const w=menu.contentWindow;return !!(w.riMenuBack?w.riMenuBack():w.riBack?.()||(home('training'),true))}home();return true};
+window.riBack=()=>{if(!paused.hidden){carryOn();return true}if(!offer.hidden){skipYard();return true}if(window.riPeeking){lookedUp();return true}if(menu){const w=menu.contentWindow;return !!(w.riMenuBack?w.riMenuBack():w.riBack?.()||(home('training'),true))}home();return true};
 window.riHub={
  battles:BATTLES,
  seed:null,
@@ -193,6 +208,7 @@ window.riHub={
  home(){stage.hidden=true;frame.hidden=true;hideBar();if(!menu)home()}
 };
 function launch(i){
+ paused.hidden=true;hold(false);
  picker.hidden=true;menu?.remove();menu=null;switching=false;
  if(i===0)save.flags={};window.riScene=i+1;window.riFlags=save.flags||(save.flags={});
  remember(i,window.riFlags);showBar(i);

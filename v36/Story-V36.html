@@ -378,8 +378,11 @@ function drawTalk(){
  const top=head+(h-head-rows.length*line)/2+line/2+(head?-6:0);rows.forEach((r,i)=>c.fillText(r,left,top+i*line));
  c.restore();talk.h=h+y
 }
+let quiet=0;
 function foot(){
- if(!talk&&!ask&&!note&&!roaming){return}if(ask)return;
+ // a wordless stretch: the bar stays away, but after a moment the menu and Skip can still be reached
+ if(!talk&&!ask&&!note&&!roaming){if(!quiet||t<quiet)quiet=t;if(t-quiet>1.2&&!skip){c.save();c.scale(U,U);c.translate((W/U-900)/2,0);menuButton(530,uh-132);button(630,uh-132,232,96,'Skip','skip');c.restore()}return}
+ quiet=0;if(ask)return;
  const x0=(W/U-900)/2,y=uh-150;c.save();c.scale(U,U);c.translate(x0,0);
  clayStrip(18,y,864,190,'#446a70',5);clayStrip(23,y+5,854,190,'#0b242c',5);
  const lv=roaming&&!talk&&(typeof roaming.leave==='function'?roaming.leave():roaming.leave);
@@ -474,7 +477,7 @@ const advance=()=>{if(waiting&&t-talk.at>.12){blip('tap',1.25,.03);waiting()}};
 const skipNow=()=>{skip=true;waiting?.()};
 function tap(x,y){
  const q=targets.slice().reverse().find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)?.k;
- if(q==='menu'){const h=hub();if(h)h.postMessage({school:'home'},'*');return}
+ if(q==='menu'){const h=hub();if(h)h.postMessage({school:'pause'},'*');return}
  if(q==='sound'){muted=!muted;syncAudio();return}
  if(ask){if(q?.startsWith('opt'))ask.done(+q.slice(3));return}
  if(q==='skip')return skipNow();
@@ -506,7 +509,7 @@ function paintStory(){
  stage.top?.();drawTags();if(card)drawCard();foot();drawTalk();drawAsk()
 }
 let last=0;
-function frame(ms){requestAnimationFrame(frame);if(window.HOLD||document.hidden){last=ms;return}const dt=Math.min(.05,(ms-last)/1000);if(ms-last<14)return;last=ms;tickStory(dt);paintStory()}
+function frame(ms){requestAnimationFrame(frame);if(window.HOLD||window.riHold||document.hidden){last=ms;return}const dt=Math.min(.05,(ms-last)/1000);if(ms-last<14)return;last=ms;tickStory(dt);paintStory()}
 // ---------------------------------------------------------------- the places
 // tile (x, y) of the story game's own floor plan, as a point on its painting
 function planOf(id){
@@ -692,12 +695,12 @@ function tufts(x0,x1,y,amp,seed,shift,col){c.strokeStyle=col;c.lineWidth=1.6;c.l
 function mist(y,n,a,col,seed){c.save();for(let i=0;i<n;i++){const x=((i/n*1.4+t*.006*(1+rnd(i+seed)))%1.4-.2)*1672;softBlob(x,y+30*rnd(i*3+seed),150+90*rnd(i),col,a)}c.restore()}
 function road(storm){return {pic:'valley',size:()=>100,floor:[0,0,1672,941],weather:storm?'rain':null,sound:storm?[['rain',1,.05,-.2],['wind',.6,.05,.3]]:[['wind',.7,.05,0]],
  draw(){const x=stage.go||0;c.drawImage(img.valley,0,0,1672,941);if(storm){c.save();c.globalCompositeOperation='multiply';c.fillStyle='#7d86a6';c.fillRect(0,0,1672,941);c.restore()}
-  mist(470,9,.10,storm?'#8f9cc0':'#8fb0e8',1);ridge(eye.x-520,eye.x+520,632,30,3,storm?'#0d1322':'#0c1830',x*.35);mist(640,8,.12,storm?'#6f7c9e':'#7d9cd8',7)},
+  mist(470,9,.10,storm?'#8f9cc0':'#8fb0e8',1);ridge(eye.x-1200,eye.x+1200,632,30,3,storm?'#0d1322':'#0c1830',x*.35);mist(640,8,.12,storm?'#6f7c9e':'#7d9cd8',7)},
  behind(){const x=stage.go||0,cx=eye.x+(stage.off||0),w=stage.big||410,k=(stage.walked||0)*WALK,n=(Math.floor(k)%WALK+WALK)%WALK,sheet=img.tarbh_walk,cw=sheet.width/4,ch=sheet.height/3,h=w*ch/cw,sink=2.4*Math.abs(Math.sin(k/WALK*TAU));
   softBlob(cx+10,756,w*.46,'#000000',.6);c.drawImage(sheet,n%4*cw,Math.floor(n/4)*ch,cw,ch,cx-w/2,770-h*.97+sink,w,h);
   if(!fast){const g=.75+.2*Math.sin(t*8)+.1*Math.sin(t*13);c.save();c.globalCompositeOperation='screen';softBlob(cx-w*.045,770-h*.93+sink,w*.13,'#ff9a45',.5*g);c.restore()}
-  ridge(eye.x-520,eye.x+520,768,14,9,storm?'#0a0d13':'#0a1118',x);tufts(eye.x-520,eye.x+520,768,14,9,x,storm?'#1a2430':'#1c3040')},
- over(){const x=stage.go||0;mist(800,6,.10,storm?'#59658a':'#5f7cb8',12);ridge(eye.x-520,eye.x+520,880,34,5,'#05070b',x*1.8);tufts(eye.x-520,eye.x+520,880,34,5,x*1.8,'#0d131b')}}}
+  ridge(eye.x-1200,eye.x+1200,768,14,9,storm?'#0a0d13':'#0a1118',x);tufts(eye.x-1200,eye.x+1200,768,14,9,x,storm?'#1a2430':'#1c3040')},
+ over(){const x=stage.go||0;mist(800,6,.10,storm?'#59658a':'#5f7cb8',12);ridge(eye.x-1200,eye.x+1200,880,34,5,'#05070b',x*1.8);tufts(eye.x-1200,eye.x+1200,880,34,5,x*1.8,'#0d131b')}}}
 PLACES.road=road(false);PLACES.storm=road(true);
 async function journey(id,from,to,sec,words){
  setStage(id);stage.still=true;stage.walked=0;stage.go=0;stage.big=430;look(from,480,1,true);let beat_=0;
