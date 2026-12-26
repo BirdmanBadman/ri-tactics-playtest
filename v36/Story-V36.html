@@ -515,7 +515,9 @@ function drawAsk(){
 }
 function drawCard(){
  if(!card)return;const a=t-card.at,k=fast?1:ease(a/.5)*ease((card.len-a)/.5);if(a>card.len){card=null;return}
- c.save();c.globalAlpha=k;c.scale(U,U);const x=W/U/2,y=uh*(card.y||.40);if(card.top)type32(card.top,x,y-92,36,'#e9c98a',800);inkText(card.big,x,y,card.size||104,820,'#ffe9b4');if(card.low)type32(card.low,x,y+100,38,'#e9dfcb',800);c.restore()
+ c.save();c.globalAlpha=k;c.scale(U,U);const x=W/U/2,y=uh*(card.y||.40);if(card.big==='RÍ TACTICS'){
+ const sky=c.createLinearGradient(0,0,0,y+245);sky.addColorStop(0,'#04102255');sky.addColorStop(.62,'#041022ab');sky.addColorStop(1,'#04102200');c.fillStyle=sky;c.fillRect(0,0,W/U,y+245)
+ }if(card.top)type32(card.top,x,y-92,36,'#e9c98a',800);inkText(card.big,x,y,card.size||104,820,'#ffe9b4');if(card.low)type32(card.low,x,y+100,38,'#e9dfcb',800);c.restore()
 }
 // ---------------------------------------------------------------- walking about
 let roaming=null;
@@ -878,12 +880,41 @@ SCENES[12]=async()=>{
 // He is five solid pieces: a body, and four legs that swing at the shoulder and the hip.
 function mist(y,n,a,col,seed){if(lean)return;c.save();const R=Math.max(440,W/coverOf(stage.place)/2+30);n=Math.round(n*R/440);for(let i=0;i<n;i++){const x=eye.x-R+((i/n*1.4+t*.006*(1+rnd(i+seed)))%1.4-.2)*2*R;softBlob(x,y+30*rnd(i*3+seed),130+90*rnd(i),col,a)}c.restore()}
 function woods(im,wide,y,go){const h=wide*im.height/im.width,R=Math.max(440,W/coverOf(stage.place)/eye.z/2+30),first=Math.floor((eye.x-R+go)/wide);for(let i=first;i*wide-go<eye.x+R;i++)c.drawImage(im,i*wide-go,y,wide+.6,h)}
-const STEP={hl:[1.57,.105],hr:[4.71,.115],fr:[0,.125],fl:[3.14,.110]};
+// Four beats, hind then fore on each side. Coordinates are in the original atlas.
+const HOOF={hl:[0,534,684],fl:[.25,740,720],hr:[.5,179,684],fr:[.75,1058,696]};
+const STRIDE=256,STANCE=.63;
+function hoofPose(name,cycle){
+ const [offset,x,y]=HOOF[name],p=(cycle+1-offset)%1,u=cl((p-STANCE)/(1-STANCE));
+ // During stance, world travel and foot displacement cancel exactly.
+ const swing=u*u*(3-2*u),lift=Math.sin(Math.PI*u)**2;
+ return {x:x+STRIDE*(STANCE*.5-p+swing),y:y-68*lift,lift,p};
+}
 function tarbhOnRoad(cx,y,w,extra){
- const q=TARBH,k=w/q.w,ph=(stage.walked||0)*TAU,im=img.tarbh_road,bob=fast?0:2.6*Math.cos(ph*2+.6),roll=fast?0:.007*Math.sin(ph);
- c.save();c.translate(cx,y+bob);c.rotate(roll);c.scale(k,k);c.translate(-q.w/2,-q.h);
- const all=()=>{for(const n of ['hl','hr','fr','fl']){const [sx,sy,sw,sh,dx,dy,px,py]=q.legs[n],[off,big]=STEP[n],a=ph+off,lift=Math.max(0,Math.cos(a))*15;c.save();c.translate(px,py-lift-bob/k);c.rotate(-big*Math.sin(a));c.drawImage(im,sx,sy,sw,sh,dx-px,dy-py,sw,sh);c.restore()}const b=q.body;c.drawImage(im,b[0],b[1],b[2],b[3],b[4],b[5],b[2],b[3])};all();
+ const q=TARBH,k=w/q.w,cycle=stage.walked||0,ph=cycle*TAU,im=img.tarbh_road;
+ const bob=(fast?7:13)*Math.cos(2*ph-.72)+3*Math.cos(4*ph-.65),roll=(fast?.009:.019)*Math.sin(ph-.6);
+ c.save();c.translate(cx,y);c.scale(k,k);c.translate(-q.w/2,-q.h);
+ const feet=Object.keys(HOOF).map(n=>[n,hoofPose(n,cycle)]);
+ shadow(c,646,703,640,74,.86);
+ for(const [n,f] of feet){
+  const [,hx,hy]=HOOF[n];
+  shadow(c,f.x,hy,117,18,.97-.73*f.lift);
+  if(!fast&&f.p<.21){
+   const u=f.p/.21;
+   for(let j=0;j<6;j++)softBlob(f.x+(j%2?1:-1)*(43+u*(56+8*j)),hy-4-u*(16+5*j),20+44*u,'#a8b8cd',.30*(1-u))
+  }
+ }
+ function torso(){c.translate(655,382+bob);c.rotate(roll);c.translate(-655,-382)}
+ const all=()=>{
+  for(const [n,f] of feet){
+   const [sx,sy,sw,sh,dx,dy,px,py]=q.legs[n],[,hx,hy]=HOOF[n];
+   const ay=py+bob+(px-655)*roll;
+   const a=Math.atan2(f.y-ay,f.x-px)-Math.atan2(hy-py,hx-px);
+   c.save();c.translate(f.x,f.y);c.rotate(a);c.drawImage(im,sx,sy,sw,sh,dx-hx,dy-hy,sw,sh);c.restore();
+  }
+  const b=q.body;c.save();torso();c.drawImage(im,b[0],b[1],b[2],b[3],b[4],b[5],b[2],b[3]);c.restore()
+ };all();
  if(extra>.01){c.globalCompositeOperation='lighter';c.globalAlpha=extra;all();c.globalAlpha=1}
+ torso();
  c.globalCompositeOperation='screen';const [fx,fy]=q.fire,g=waver('fire',2);softBlob(fx,fy+4,150,'#ff9a45',.42*g);softBlob(fx-52,fy-14,54,'#ffc873',.40*g);flameAt(fx+6,fy+14,26,34,4);softBlob(903,249,20,'#ffb43c',.50);softBlob(903,249,7,'#ffe9b0',.8);
  c.globalCompositeOperation='source-over';smokeAt(fx+6,fy-14,6,15,150,'#7d86a6',.20);embersAt(fx+6,fy-6,22,150,9);c.restore()
 }
@@ -894,17 +925,37 @@ function road(storm){return {pic:'valley',w:1672,h:941,heavy:true,size:()=>100,f
   if(!storm){const g=waver('candle',5);c.save();c.globalCompositeOperation='screen';softBlob(1395,64,240,'#ffe6b0',.20*g);c.restore()}
   else{c.save();c.globalCompositeOperation='multiply';c.fillStyle='#8a94b4';c.fillRect(-1200,0,4200,941);c.restore();if(flash){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.55*flash;c.drawImage(img.valley,0,0,1672,941);c.restore()}}
   mist(500,7,.10,storm?'#8f9cc0':'#8fb0e8',1);woods(img.woods_mid,900,548,go*.42);{const g=c.createLinearGradient(0,735,0,941);g.addColorStop(0,'#0c181c');g.addColorStop(1,'#060c10');c.fillStyle=g;c.fillRect(-1200,740,4200,201)}{c.save();c.globalCompositeOperation='multiply';c.fillStyle='#7f93b4';c.globalAlpha=.75;const g=c.createLinearGradient(0,560,0,640);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#7f93b4');c.fillStyle=g;c.fillRect(-1200,560,4200,381);c.restore()}mist(716,7,.17,storm?'#6f7c9e':'#7d9cd8',7)},
- behind(){const flash=lightning();flock();tarbhOnRoad(eye.x+(stage.off||0),822,stage.big||560,storm?.7*flash:0)},
- over(){const go=stage.go||0,flash=lightning();mist(800,6,.10,storm?'#59658a':'#5f7cb8',12);woods(img.woods_mid,1500,655,go*1.25+400);mist(884,6,.13,storm?'#4d587a':'#4f69a4',3);woods(img.woods_near,1900,742,go*2.1);
+ behind(){const flash=lightning(),span=W/coverOf(stage.place)/eye.z;
+ const width=storm?560:Math.min(560,span*.92),cx=eye.x+(stage.off||0)*(width/560);
+ if(!storm){
+  c.save();c.globalCompositeOperation='screen';
+  softBlob(cx+width*.24,671,width*.57,'#669ad1',.46);
+  softBlob(cx-width*.29,700,width*.45,'#739dd6',.27);
+  c.restore();
+ }
+ // A moving strip of rock and heather provides a reference for the planted feet.
+ const k=width/1310,drift=stage.walked*STRIDE*k,base=790;
+ c.save();const bank=c.createLinearGradient(0,base,0,877);
+ bank.addColorStop(0,'#2b424900');bank.addColorStop(.31,'#33464c');bank.addColorStop(1,'#0a1422');
+ c.fillStyle=bank;c.fillRect(-1200,base,4200,100);
+ for(let i=Math.floor((eye.x-span/2-cx+drift)/(44*k))-4;i<(eye.x+span/2-cx+drift)/(44*k)+4;i++){
+  const x=cx+i*44*k-drift;
+  for(let j=0;j<3;j++){
+   const h=i*8+j+800;c.fillStyle=['#354853','#182a39','#243745'][j];c.beginPath();
+   c.ellipse(x+25*rnd(h),806+j*12+rnd(h+4)*11,4+12*rnd(h+8),1+3*rnd(h+53),-.13,0,TAU);c.fill()
+  }
+ }
+ c.restore();flock();tarbhOnRoad(cx,822,stage.big||width,storm?.7*flash:0)},
+ over(){const go=stage.go||0,flash=lightning();mist(800,6,.10,storm?'#59658a':'#5f7cb8',12);woods(img.woods_mid,1500,809,go*1.25+400);mist(884,6,.13,storm?'#4d587a':'#4f69a4',3);woods(img.woods_near,1900,844,go*2.1);
   if(storm){c.save();c.globalCompositeOperation='multiply';c.globalAlpha=1-.8*flash;c.fillStyle='#a9b1cc';c.fillRect(-1200,0,4200,941);c.restore()}}}}
 PLACES.road=road(false);PLACES.storm=road(true);
 async function journey(id,from,to,sec,words){
- setStage(id);stage.still=true;stage.walked=.1;stage.go=0;stage.birds=[];stage.off=-520;look(from,480,1,true);let beat_=0;
- stage.tick=dt=>{stage.walked+=dt/3.9;stage.go+=dt*42;const n=Math.floor(stage.walked*2);if(n!==beat_){beat_=n;stage.shake=t+.30;stage.quake=.7;hiss('storm',.30,.15);blip('earth',.40,.12);const x=eye.x+(stage.off||0)+(n%2?150:40);billow(x,846,58,6,2.4,.42,n);if(n%2){stage.birds.push({at:t+.12,x:x+90+60*rnd(n),y:760});if(stage.birds.length>3)stage.birds.shift();hiss('flight',.55,.018,.1)}}};
+ setStage(id);stage.still=true;stage.walked=.1;stage.go=0;stage.birds=[];stage.off=-235;look(from,480,1,true);let beat_=0;
+ stage.tick=dt=>{stage.walked+=dt/3.16;stage.go+=dt*31;const n=Math.floor(stage.walked*4);if(n!==beat_){beat_=n;stage.shake=t+.30;stage.quake=n%2?.54:.25;blip('earth',n%2?.4:.49,n%2?.11:.055);const x=eye.x+((stage.off||0)+(n%2?150:40))*(id==='storm'?1:Math.min(1,W/coverOf(stage.place)/eye.z*.92/560));if(n%8===3){stage.birds.push({at:t+.12,x:x+90+60*rnd(n),y:760});if(stage.birds.length>3)stage.birds.shift();hiss('flight',.55,.018,.1)}}};
  const q={done:false};talk=null;note=' ';await fadeTo(0,900);words();const b=t;
- await block(async()=>{while(t-b<sec&&!skip){const k=ease((t-b)/sec),f=Math.min(1,(t-b)/(sec*.62));stage.off=lerp(-520,-42,1-(1-f)**2.2);look(lerp(from,to,k),480,1,true);if(id==='storm'&&t-stage.flash>4.2+3*rnd(Math.floor(t)))thunder(1);await sleep(16)}});note='';stage.tick=null
+ await block(async()=>{while(t-b<sec&&!skip){const k=ease((t-b)/sec),f=Math.min(1,(t-b)/(sec*.62));stage.off=id==="storm"?lerp(-235,-42,1-(1-f)**2.2):lerp(-235,-5,1-(1-Math.min(1,f*1.45))**1.5);look(lerp(from,to,k),480,1,true);if(id==='storm'&&t-stage.flash>4.2+3*rnd(Math.floor(t)))thunder(1);await sleep(16)}});note='';stage.tick=null
 }
-SCENES[1]=()=>journey('road',420,1235,14,()=>{card={at:t,len:5.4,top:'CHAPTER ONE',big:'RÍ TACTICS',low:'Maeve rides for Limerick, carried by Tarbh.',size:112,y:.30}});
+SCENES[1]=()=>journey('road',420,1235,14,()=>{card={at:t,len:5.4,top:'CHAPTER ONE',big:'RÍ TACTICS',low:'Maeve rides for Limerick, carried by Tarbh.',size:118,y:.205}});
 SCENES[4]=()=>journey('storm',760,1240,10,()=>{card={at:t,len:4.4,top:'THE NEXT NIGHT',big:'The road west',low:'',size:92,y:.30}});
 // the titans above the castle: storm clouds lit from below, the toad behind, Tarbh out of the smoke in front of him, and Limerick at their feet
 let smokePic=null;
