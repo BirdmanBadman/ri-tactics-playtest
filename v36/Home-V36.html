@@ -624,7 +624,7 @@ function backdrop(){
  const edge=c.createLinearGradient(0,0,0,125);edge.addColorStop(0,'#07121a');edge.addColorStop(1,'#07121a00');c.fillStyle=edge;c.fillRect(0,0,1350,225);
  if(bx>0){const veil=c.createLinearGradient(0,0,1350,0);for(const [v,a] of [[0,1],[.14,0],[.86,0],[1,1]])veil.addColorStop(v,'rgba(7,18,26,'+a+')');c.fillStyle=veil;c.fillRect(0,0,1350,2400)}const m=fast?1:.84+.10*Math.sin(t*6.3)+.06*Math.sin(t*11.9);c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(.84,m*.84);c.drawImage(img.camp_fire,0,0,im.width,im.height);c.globalAlpha=1;c.globalCompositeOperation='source-over';
  // the company at the fire, doing what they do of an evening
- const group=[['pig',448,746,322,1],['rooster',1030,805,332,-1],['broc',285,1110,372,1],['heron',1045,1210,428,-1],['hedgehog',354,1470,340,1],['maeve',708,1445,512,1]];
+ const group=[['pig',448,746,322,1],['rooster',1030,805,332,-1],['broc',285,1050,372,1],['heron',1045,1210,428,-1],['hedgehog',377,1598,540,1],['maeve',822,1490,512,1]];
  for(const [id,x,y,h,sd] of group){
   c.save();c.translate(x,y);c.rotate(Math.atan2(y-540,x-752));
   shadow(c,h*.24,0,h*.54,h*.18,.54);c.restore();
@@ -712,7 +712,7 @@ function board(a,f,cx,cy,clock){
  const sm=smooth(seg(1.35,1.75)),me0=spotOf(a.me),meB=a.meTo?spotOf(a.meTo):me0,fo=a.foe||[],tgt=fo[0]?spotOf(fo[0]):a.pal?spotOf(a.pal):me0,A=a.act,list=[];let me=me0,mz=0,ma=1;
  if(A==='lunge')me=mixP(me0,tgt,.42*go*(1-smooth(seg(1.42,1.8))));if(A==='rush')me=mixP(me0,meB,go),mz=6*Math.abs(Math.sin(go*12));if(A==='dive')me=mixP(me0,meB,go),mz=110*arch(go);if(A==='dig'){const d=smooth(seg(.9,1.1)),u=smooth(seg(1.35,1.55));me=q<1.25?me0:meB;ma=q<1.25?1-d:u;mz=q>1.35?38*arch(seg(1.35,1.75)):0}if(A==='stomp')mz=74*arch(seg(.95,1.36));if(A==='curl')mz=0;
  const size=92;
- list.push([me[1],()=>{if(a.ride)token('hedgehog',me[0],me[1],mz,98,1,ma);token(a.mech?'mech':A==='curl'&&q>.7?'curl':f.id,me[0]+(a.ride?-4:0),me[1]-(a.ride?1:0),mz+(a.ride?42:0),a.mech?134:a.ride?80:size,tgt[0]<me0[0]?-1:1,ma)}]);
+ list.push([me[1],()=>{if(a.ride)token('hedgehog',me[0],me[1],mz,124,1,ma);token(a.mech?'mech':A==='curl'&&q>.7?'curl':f.id,me[0]+(a.ride?-4:0),me[1]-(a.ride?1:0),mz+(a.ride?72:0),a.mech?134:a.ride?92:f.id==='hedgehog'?124:size,tgt[0]<me0[0]?-1:1,ma)}]);
  fo.forEach((p,i)=>{const s=spotOf(p),e=a.to?.[i]?spotOf(a.to[i]):s;let at=s,z=0,al=1;
   if(['lunge','shot','stomp'].includes(A)&&a.to?.[i])at=mixP(s,e,sm),z=16*arch(sm);if(A==='pull')at=mixP(s,e,smooth(seg(1.3,1.7)));if(A==='toss'&&!i){const up=smooth(seg(.85,1.1)),fly=smooth(seg(1.15,1.5));at=mixP(mixP(s,me0,.75*up),e,fly);z=72*up*(1-fly)+80*arch(fly)}if(A==='guard'){at=mixP(s,e,smooth(seg(.9,1.3)));z=40*arch(smooth(seg(.9,1.3)))}if(A==='dig'){at=mixP(s,e,smooth(seg(1.4,1.8)));z=70*arch(seg(1.4,1.8))}if(A==='curl'){at=mixP(s,me0,.4*arch(seg(1.0,1.6)))}
   const down=(A==='beam'||A==='guard'&&!a.stay&&hitK>0||a.num>=4)&&hitK>.12;if(down)al=1-smooth(seg(1.6,2.0));list.push([at[1],()=>token(p[2],at[0],at[1],z,88,at[0]>me0[0]?-1:1,al)])});
