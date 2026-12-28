@@ -87,7 +87,7 @@ try{if(localStorage.getItem('ri.chapter.scene')==='1')current=1}catch{}
 const SITE=/\/v36\//.test(location.pathname||'')&&/^https?:$/.test(location.protocol)?'../':'';
 const LAZY={0:'Camp-Ambush-V36.html',1:'Courtyard-V36.html',2:'Workshop-Flashback-V36.html',3:'Final-Battle-V36.html',4:'Mech-Escape-V36.html',5:'Epilogue-V36.html',6:'Epilogue-V36.html',7:'Story-V36.html'};
 // Every page is fetched from beside this one the first time it is needed, and kept.
-const pages={},page=file=>pages[file]??=fetch(file+'?v=5d').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).catch(e=>{delete pages[file];throw e});
+const pages={},page=file=>pages[file]??=fetch(file+'?v=5e15a').then(r=>{if(!r.ok)throw Error(r.status);return r.text()}).catch(e=>{delete pages[file];throw e});
 const lost='<body style="background:#07171d;color:#ffdf84;font:600 18px system-ui;padding:40vh 24px;text-align:center">This part of the game could not be opened. Check the connection, then try again.</body>';
 function openBattle(n){
  current=n;frame.style.opacity=0;cover(n);
